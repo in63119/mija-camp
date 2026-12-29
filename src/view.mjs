@@ -3,6 +3,7 @@ import { art, dog } from './scenery.mjs'
 import { evaluate } from './rules.mjs'
 import { provenance, refreshStatus, sourceNote } from './provenance.mjs'
 import { dogName, named, namesOf } from './remember.mjs'
+import { flags } from './port-art.mjs'
 import { opening } from './opening.mjs'
 export {
   ico,
@@ -384,11 +385,11 @@ function workspace(
     landing
       ?`<span class="purpose"><b>예약 전</b> 우리 개와 함께 갈 캠핑 자리를 찾아요</span> <span class="purpose-source">${context}<a class="purpose-link" href="${esc(source(slug))}#model-answers" target="_blank" rel="noopener noreferrer" aria-label="GenRank.com 최신 원문, 새 창"></a></span>`
       : `<a class="scene-origin" href="${esc(source(slug))}#model-answers" target="_blank" rel="noopener noreferrer" aria-label="${esc(week)} 주 · ${measurement} · GenRank.com 최신 원문, 새 창">${shortWeek(week)} 주 · ${measurement} · 최신 원문 ↗</a>`
-  const scene = `<section class="stage${port ? ' port' : ''}">
+  const scene = `<section class="stage${port ? ' port' : ''}${compare ? ' bay' : ''}">
  <div class="stagehead"><div><div class="eyebrow">${ico('pin')} ${lead}</div><h1>${esc(c.name)}</h1></div>
  ${c.key ? button('share', ico('share') + ' 카드 공유', 'card-open') : ''}</div>
  <div class="scene" data-locale="${c.key || '00'}">
- ${named(art(gear, selected?.n, state, c.key), who, esc)}
+ ${compare ? flags : ''}${named(art(gear, selected?.n, state, c.key), who, esc)}
  <div class="control">${button('replay', ico('reset'), '', named('미자 움직임 다시 보기', who))}${button('motion', ico('pause'), '', '움직임 끄기')}</div>${landing ? `<a class="scene-source" href="${esc(source(slug))}#model-answers" target="_blank" rel="noopener noreferrer">출처 GenRank.com</a>` : ''}
  </div>
  ${

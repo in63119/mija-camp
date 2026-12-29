@@ -1,5 +1,5 @@
 import { alternatives, digest, newsCard } from './arrival.mjs'
-import { availability, exampleWeights, routeCard, routeTarget, soldoutBody, soldoutCard } from './availability.mjs'
+import { availability, exampleWeights, harborState, routeCard, routeTarget, soldoutBody, soldoutCard } from './availability.mjs'
 import { catalogSection, frame, leads, openView } from './catalog.mjs'
 import { busan, summarize, comparisonPair } from './evidence.mjs'
 import { compareProofs, compareReadout, notebook } from './notebook.mjs'
@@ -126,6 +126,19 @@ function news() {
   const brief = `${data.weeks.length}주 후보 ${total}/${answered}건 · ${camps.size}곳<br>주 ${weekly.before.count}건 → ${weekly.after.count}건 보기`
   return [card, brief, Boolean(near), after]
 }
+// 항구 불빛과 상태 안내를 지금 비교에 맞춘다. 요소를 다시 만들지 않아 바뀐 불빛만 움직인다.
+function syncHarbor() {
+  const harbor = document.querySelector('#soldout-title .harbor')
+  if (!harbor) return
+  const { lights, status, kicker, title, note, action } = harborState(data, profile, soldout)
+  for (const [name, text] of Object.entries({ kicker, title, note, action })) {
+    const el = harbor.querySelector('.harbor-' + name)
+    if (el.textContent !== text) el.textContent = text
+  }
+  for (const [i, el] of harbor.querySelectorAll('[data-light]').entries())
+    if (el.dataset.light !== lights[i]) el.dataset.light = lights[i]
+  $('soldout-status').textContent = status
+}
 // 카드 안만 다시 그린다. 누른 버튼은 화면의 같은 자리에 두고 초점을 지킨다.
 function renderSoldout(action, next) {
   const body = $('soldout-body')
@@ -133,8 +146,8 @@ function renderSoldout(action, next) {
   soldout = { scope: 'port', kg: null, ...soldout, ...next, key: soldoutKey() }
   const pressed = () => Array.from(body.querySelectorAll('[data-do]')).find((el) => el.dataset.do === action)
   const top = pressed()?.getBoundingClientRect().top
-  const { html, status } = soldoutBody(data, profile, soldout)
-  body.innerHTML = html
+  body.innerHTML = soldoutBody(data, profile, soldout).html
+  syncHarbor() // 위쪽 문구의 높이까지 바뀐 뒤에 버튼 위치를 맞춘다.
   const same = pressed()
   if (same) {
     same.focus({ preventScroll: true })
@@ -143,19 +156,33 @@ function renderSoldout(action, next) {
     $('soldout-result').focus({ preventScroll: true })
     $('soldout-result').scrollIntoView({ block: 'nearest' })
   }
-  $('soldout-status').textContent = status
 }
 // 닫으면 예시와 가정을 버리고 내 조건의 처음 상태로 되돌린다.
 function clearSoldout() {
+  const changed = soldout && (soldout.scope !== 'port' || soldout.kg)
   soldout = null
   if (!$('soldout-body')) return
-  $('soldout-body').innerHTML = soldoutBody(data, profile).html
-  $('soldout-status').textContent = ''
+  if (changed) $('soldout-body').innerHTML = soldoutBody(data, profile).html
+  syncHarbor()
 }
+// 이미 맞춘 상태면 아무것도 하지 않는다. 다시 그린 카드의 toggle은 안내를 되풀이하지 않는다.
+function toggleSoldout(open) {
+  if (open === Boolean(soldout)) return
+  if (!open) return clearSoldout()
+  soldout = { scope: 'port', kg: null, key: soldoutKey() }
+  syncHarbor()
+}
+// 제목을 누르면 click에서 먼저 맞춘다. 페이지 내 찾기처럼 click 없이 여닫힌 경우는 여기서 맞춘다.
 document.addEventListener(
   'toggle',
   (e) => {
-    if (e.target.id === 'soldout' && !e.target.open && soldout) clearSoldout()
+    if (e.target === $('soldout')) toggleSoldout(e.target.open)
+    if (e.target.matches('.night-switch')) {
+      const current = e.target.open ? '.when-out' : '.when-lit'
+      const count = e.target.querySelector('.switch-head ' + current).textContent
+      const reason = e.target.open ? e.target.querySelector('.switch-result').textContent : '부산항을 포함했어요.'
+      $('status').textContent = count + '. ' + reason
+    }
   },
   true,
 )
@@ -163,6 +190,7 @@ function openSoldout() {
   const card = $('soldout')
   if (!card) return
   card.open = true
+  toggleSoldout(true)
   $('soldout-title').focus({ preventScroll: true })
   card.scrollIntoView({ block: 'start' })
 }
@@ -612,7 +640,7 @@ document.addEventListener(
     }
     const edges = dialog.open && tapEdges[overlay]
     const boundary =
-      e.target.closest('[data-do="live-apply"],[data-do="live-show"],[data-do="history"],[data-do="notes"],[data-do="personal"],[data-do="news"],[data-do^="near-"],[data-do^="route-"],[data-do^="soldout-"],.soldout button,#soldout-title,#near-title,.near-jump,.soldout-jump,.opening-ticket,.to-seven') ||
+      e.target.closest('[data-do="live-apply"],[data-do="live-show"],[data-do="history"],[data-do="notes"],[data-do="personal"],[data-do="news"],[data-do^="near-"],[data-do^="route-"],[data-do^="soldout-"],.soldout button,#soldout-title,#near-title,.near-jump,.soldout-jump,.night-switch summary,.opening-ticket,.to-seven') ||
       (edges && (e.target === dialog || e.target.closest(edges)))
     // 버튼을 누른 자리에 예약 링크가 나타나거나, 새 탭 링크를 두 번 누를 수 있다.
     // 이때는 같은 자리의 링크만 막는다.
@@ -1039,13 +1067,18 @@ document.addEventListener('keydown', (e) => {
     e.key === 'Enter' &&
     e.repeat &&
     e.target.closest(
-      '.skip,.opening-ticket,.crossing button,.time-trip,.booklet button,[data-do=dismiss],.personal-open,.news-open,.personal button,.personal summary,.personal-return button,.near summary,.near button,.routes button,.soldout summary,.soldout button,.near-back button,[data-do^="live-"],#settings,a[target="_blank"]',
+      '.skip,.opening-ticket,.night-switch summary,.crossing button,.time-trip,.booklet button,[data-do=dismiss],.personal-open,.news-open,.personal button,.personal summary,.personal-return button,.near summary,.near button,.routes button,.soldout summary,.soldout button,.near-back button,[data-do^="live-"],#settings,a[target="_blank"]',
     )
   )
     e.preventDefault()
 })
 document.addEventListener('click', (e) => {
   if (e.target.closest('.scene .dubu')) return replay()
+  // 여닫기는 브라우저가 이 처리 직후에 한다. 키보드로 눌러도 click이 온다.
+  if (e.target.closest('#soldout-title')) {
+    if (!e.defaultPrevented) toggleSoldout(!$('soldout').open)
+    return
+  }
   if (e.target.closest('.soldout-jump')) {
     e.preventDefault()
     return openSoldout()

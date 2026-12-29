@@ -1,4 +1,5 @@
 import { landscape, palette } from './landscape.mjs'
+import { evening, headlight } from './port-art.mjs'
 
 const line = '#34352c',
   white = '#fff9e9',
@@ -145,8 +146,8 @@ function van(trailer) {
  <path fill="#df6731" stroke-width="3.5" d="M77 202H${trailer ? '271V221Q271 240 251 240' : '301Q312 202 312 216V240'}H96Q77 240 77 220Z"/>
  <path fill="none" stroke="#ffbc5c" stroke-width="5" d="M80 211H${trailer ? 268 : 307}"/>
  <path d="M84 151H236" stroke="#e0b880" stroke-width="6"/>
- <rect x="94" y="165" width="67" height="28" rx="5" fill="#457272" stroke-width="3.5"/>
- <path stroke="none" fill="#84bcb6" d="M99 167H144L127 190H99Z"/>
+ <rect class="cabin-window" x="94" y="165" width="67" height="28" rx="5" fill="#457272" stroke-width="3.5"/>
+ <path stroke="none" class="cabin-glint" fill="#84bcb6" d="M99 167H144L127 190H99Z"/>
  <path d="M125 166V192" stroke-width="3"/>
  <path d="M174 238V170Q174 164 181 164H206Q212 164 212 170V238Z" fill="#f9e4c1" stroke-width="3.5"/>
  <rect x="182" y="173" width="22" height="21" rx="3" fill="#558988" stroke-width="3"/>
@@ -198,8 +199,9 @@ function spray(x, y, s, p) {
 }
 function art(gear, number, state, key, prefix = 'stage') {
   const p = palette(key || '00')
+  const portEvening = prefix === 'stage' && key === '01' && number === 8 && gear === 'camper'
   return `<svg class="land ${state}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 330" aria-hidden="true">
-  ${landscape(key || '00', prefix)}
+  ${portEvening ? evening(landscape(key, prefix)) : landscape(key || '00', prefix)}
   <path d="M0 209Q168 218 323 209T800 212V330H0Z" fill="${p.grass}"/>
   <path d="M-10 261Q172 235 329 249T801 230V269Q665 254 635 286T365 299Q170 270 42 299L0 303Z" fill="${p.sand}"/>
   <path fill="none" d="M5 250l16-3m24 41 22-3m147-14h18m13 7h9m55-4h23m255 0h15m-34 18h31m123-38h24m-9 7h7M99 267h57" stroke="${p.shade}" opacity=".52" stroke-width="5" stroke-linecap="round"/>
@@ -214,9 +216,10 @@ function art(gear, number, state, key, prefix = 'stage') {
     .map((args) => spray(...args, p))
     .join('')}
   <g fill="${p.ink}" opacity=".24"><ellipse cx="186" cy="253" rx="145" ry="11"/><ellipse cx="681" cy="271" rx="39" ry="6"/><ellipse class="shadow" cx="460" cy="280" rx="98" ry="10"/></g>
+  ${portEvening ? headlight : ''}
   ${gear === 'tent' ? tent() : van(gear === 'caravan')}<g class="sign">${sign(number, state)}</g>
   <g transform="translate(346 105)"><g class="dubu">${puppy(state)}</g></g>${reaction(state)}${prefix === 'stage' && key === '01' && number === 7 && state === 'pass' ? sparks() : ''}
-  ${[
+  <g class="flowers">${[
     [21, 325, 2.6],
     [97, 329, 1.4],
     [146, 319, 0.75],
@@ -229,6 +232,6 @@ function art(gear, number, state, key, prefix = 'stage') {
     .map((args) => spray(...args, p))
     .join('')}
   <path fill="none" d="M321 320l-5-9m7 9 6-9M43 277l-4-8m6 9 6-11m486 49-4-9m6 9 7-12M695 286l7-8m-12 8-5-6" stroke="${p.leaf}" stroke-width="4" stroke-linecap="round"/>
-  </svg>`
+  </g></svg>`
 }
 export { dog, art }

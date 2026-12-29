@@ -1,35 +1,19 @@
 // 부산항 만석을 가정한 비교. 실제 잔여석은 조회하지 않고, 넘겨받은 프로필도 바꾸지 않는다.
+import { nightBridge } from './port-art.mjs'
 import { alternatives } from './arrival.mjs'
 import { busan } from './evidence.mjs'
 import { measuredText, nearby, needsVehicle, pendingLabel, ranges } from './near.mjs'
 import { personal } from './personal.mjs'
 import { describe, exampleProfile } from './personal-view.mjs'
+import { lightOf, portKey, withoutPort } from './port-rows.mjs'
 import { kst, periodOf, recordSource } from './provenance.mjs'
 import { evaluate } from './rules.mjs'
 import { button, esc, ico, link, modelName, shortWeek, source } from './view.mjs'
 
-const portKey = '01'
+export { withoutPort }
+
 const seat = 7
 export const exampleWeights = ['8', '8.1', '10']
-
-// pass: 후보가 남음, check: 미확인 포함, block: 제한만, only: 부산항뿐,
-// unextracted: 답변은 있지만 추출한 장소가 없음, silent: 서비스가 답하지 않음
-function leftOf(row, original, items, matches) {
-  if (row.status !== 'ok') return 'silent'
-  if (matches.length) return 'pass'
-  if (!original.length) return 'unextracted'
-  if (!items.length) return 'only'
-  return items.some(({ verdict }) => verdict.state === 'check') ? 'check' : 'block'
-}
-
-// 답변마다 부산항 ID만 뺀다. 남은 장소의 추출 순번은 다시 매기지 않는다.
-export function withoutPort(rows) {
-  return rows.map((entry) => {
-    const items = entry.items.filter(({ camp }) => camp?.key !== portKey)
-    const matches = items.filter(({ verdict }) => verdict.state === 'pass')
-    return { ...entry, originalMatches: entry.matches, items, matches, left: leftOf(entry.row, entry.items, items, matches) }
-  })
-}
 
 // 확인이 필요한 시설. 수칙을 대조한 곳을 먼저, 자주 나온 순서로 둔다.
 function pendingOf(rows) {
@@ -96,20 +80,110 @@ const tallyText = {
 const countOf = ({ rows, answered }) =>
   answered === rows.length ? `부산 답변 ${answered}건` : `부산 측정 ${rows.length}건 중 답변 ${answered}건`
 
-// 구멍 하나가 측정 한 건이다. 이미 후보가 없던 답변은 만석으로 잃은 수에 넣지 않는다.
+// 장소를 읽을 수 있는 답변 수. 0이면 후보 0건이 아니라 비교할 자료가 없는 것이다.
+const readableOf = ({ answered, tally }) => answered - tally.unextracted
+
+// 임시 비교를 판정으로 바꾼다. 본문, 항구 불빛, 상태 안내가 같은 결과를 쓴다.
+function compare(data, profile, { scope = 'port', kg = null } = {}) {
+  const example = kg !== null
+  const active = example ? exampleProfile(profile, kg) : profile
+  const state = availability(data, active)
+  const whole = scope === 'port'
+  const removed = whole || !state.seats.length
+  return {
+    example,
+    active,
+    state,
+    whole,
+    removed,
+    after: removed ? state.after : state.total,
+    condition: describe(active),
+    premise: whole ? '부산항 전체를 뺀다면' : 'A7만 마감이라면',
+  }
+}
+
+const noCandidate = (state) =>
+  !state.answered ? '아직 답변이 없어요' : !readableOf(state) ? '추출된 장소가 없어요' : '확인된 후보가 없어요'
+
+const statusOf = ({ example, state, after, condition, premise }) =>
+  `${example ? '예시' : '내 조건'} ${condition}. ${
+    readableOf(state) ? `${premise} 후보가 있는 답변 ${state.total}건에서 ${after}건` : noCandidate(state)
+  }.`
+
+function harborTitle({ state, whole, after }, opened) {
+  const { total } = state
+  if (!total) return noCandidate(state)
+  if (!opened) return `후보가 있는 답변 ${total}건`
+  if (after === total) return `${whole ? '부산항을 빼도' : 'A7만 마감이면'} ${total}건 그대로`
+  return `${whole ? '부산항을 빼면' : 'A7만 마감이면'} ${after}건`
+}
+
+function harborNote({ state, whole, removed, after }, opened) {
+  const { rows, total, seats, tally } = state
+  const asks = opened && removed ? tally.check : rows.filter((entry) => entry.state === 'unknown').length
+  const ask = asks ? `${asks}건은 직접 문의가 필요해요.` : ''
+  const lines = []
+  if (!readableOf(state)) lines.push('비교를 보류했어요.')
+  else if (!total) lines.push(ask || '부산항을 빼도 달라지지 않아요.')
+  else if (!opened) lines.push('불빛 하나가 후보 있는 답변 한 건이에요. 만석은 가정이에요.')
+  else if (!removed) lines.push(`부산항에 규정상 후보 자리가 ${seats.length}면 더 있어요.`)
+  else {
+    if (!whole) lines.push('부산항에 다른 후보 자리가 없어요.')
+    if (!after) lines.push('후보가 모두 부산항뿐이었어요.', ask)
+    else if (after < total) lines.push(`${total - after}건은 부산항이 유일한 후보였어요.`)
+    else lines.push('모든 답변에 다른 후보가 남아요.')
+  }
+  const missing = [
+    tally.silent && `답변 없음 ${tally.silent}건`,
+    tally.unextracted && `추출 장소 없음 ${tally.unextracted}건`,
+  ].filter(Boolean)
+  if (missing.length) lines.push(missing.join(', ') + '.')
+  return lines.filter(Boolean).join(' ')
+}
+
+// 접힌 비교의 항구 불빛. selected: 열린 비교의 임시 상태, 닫혀 있으면 null이다.
+// 화면은 이 값으로 문구와 불빛 속성만 고쳐, 처음 그린 요소를 그대로 둔다.
+export function harborState(data, profile, selected = null) {
+  const opened = selected !== null
+  const result = compare(data, profile, selected ?? {})
+  const { state, example, removed } = result
+  const { rows, answered, total } = state
+  const count = answered === rows.length ? `답변 ${answered}건` : `측정 ${rows.length}건 중 답변 ${answered}건`
+  const title = harborTitle(result, opened)
+  return {
+    kicker: `${example ? `예시 텐트 ${selected.kg}kg • ` : ''}부산 AI ${count} • ${data.weeks.length}주`,
+    title,
+    lights: rows.map((entry) => lightOf(entry, opened && removed)),
+    note: harborNote(result, opened),
+    action: total ? (opened ? '원래대로' : '부산항 빼보기') : opened ? '비교 접기' : '비교 보기',
+    status: opened ? statusOf(result) : `비교를 닫았어요. 내 조건으로 ${title}.`,
+  }
+}
+
+function harborMarkup({ kicker, title, lights, note, action }) {
+  const grid = lights.map((kind) => `<i data-light="${kind}"><span></span></i>`).join('')
+  // 조각 사이의 공백은 보조기술이 문구를 붙여 읽지 않게 한다.
+  return `<span class="harbor">${[
+    `<span class="harbor-kicker">${esc(kicker)}</span>`,
+    `<strong class="harbor-title">${esc(title)}</strong>`,
+    `<span class="harbor-grid" aria-hidden="true">${grid}</span>`,
+    nightBridge,
+    `<span class="harbor-note">${esc(note)}</span>`,
+    `<span class="harbor-action">${esc(action)}</span>`,
+  ].join(' ')}</span>`
+}
+
+// 구멍 하나가 측정 한 건이다.
 function punches(state, removePort) {
   const { rows, total, answered } = state
-  const readable = answered - state.tally.unextracted
+  const readable = readableOf(state)
   if (!readable) return `<p class="punch-empty">${answered ? '추출된 장소가 없어 비교를 보류했어요.' : '아직 답변이 없어 비교할 수 없어요.'}</p>`
   const lost = removePort ? total - state.after : 0
   const lead = !total ? '이 조건으로 확인한 후보가 없어요'
     : lost === total ? `후보가 나온 ${lost}건 모두 부산항뿐이에요`
     : lost ? `부산항만 후보였던 답변 ${lost}건이 빠져요`
     : '후보가 있던 모든 답변에 후보가 남아요'
-  const marks = rows.map(({ originalMatches, matches }, i) => {
-    const kind = !originalMatches.length ? 'blank' : removePort && !matches.length ? 'lost' : 'kept'
-    return `<i class="punch-${kind}" style="--n:${i}"></i>`
-  }).join('')
+  const marks = rows.map((entry, i) => `<i class="punch-${lightOf(entry, removePort)}" style="--n:${i}"></i>`).join('')
   const legend = [
     total > lost && `남음 ${total - lost}`,
     lost && `제외 ${lost}`,
@@ -264,14 +338,9 @@ function seatResult(data, seats, example) {
 
 // scope: seat(A7만 마감) 또는 port(부산항 전체 제외), kg: 텐트 예시 체중. 예시는 화면에서만 쓴다.
 export function soldoutBody(data, profile, { scope = 'port', kg = null } = {}) {
-  const example = kg !== null
-  const active = example ? exampleProfile(profile, kg) : profile
-  const state = availability(data, active)
+  const compared = compare(data, profile, { scope, kg })
+  const { example, active, state, whole, removed, after, condition, premise } = compared
   const { total, spots, seats } = state
-  const whole = scope === 'port'
-  const after = whole || !seats.length ? state.after : total
-  const condition = describe(active)
-  const premise = whole ? '부산항 전체를 뺀다면' : 'A7만 마감이라면'
   const pick = (act, label, on) => button(act, label, '', '', `aria-pressed="${on}"`)
   const result = whole
     ? `${breakdown(state)}
@@ -281,7 +350,7 @@ export function soldoutBody(data, profile, { scope = 'port', kg = null } = {}) {
     <div id="soldout-result" tabindex="-1" class="${example ? 'is-example' : ''}">
       <p><span class="soldout-mode">${example ? '예시' : '내 조건'}</span> <b>${esc(condition)}</b></p>
       <div class="soldout-score"><p><small>지금 후보가 있는 답변</small><b>${total}<i>건</i></b></p>${ico('arrow')}<p class="${after ? '' : 'is-zero'}"><small>${premise}</small><b>${after}<i>건</i></b></p></div>
-      ${punches(state, whole || !seats.length)}
+      ${punches(state, removed)}
     </div>
     <div class="punch-source"><span>${periodOf(state.rows.map(({ row }) => row))}</span> ${link('부산 질문 GenRank.com', source(busan))}</div>
     ${whole && !spots.length && !example && nearby(data, profile)?.count ? button('soldout-ulsan', '울산 조건 확인하기 ' + ico('arrow'), 'detour') : ''}
@@ -297,10 +366,7 @@ export function soldoutBody(data, profile, { scope = 'port', kg = null } = {}) {
     <p class="soldout-note">만석을 가정한 비교예요. 실제 마감 여부나 빈자리는 조회하지 않았어요. ${link('질문 원문 GenRank.com', source(busan))}</p>
     ${!example ? button('profile', ico('edit') + ' 우리 개 조건 바꾸기', 'light', '', 'aria-haspopup="dialog"') : ''}
     ${button('soldout-close', '비교 닫기', 'light')}`
-  return {
-    html,
-    status: `${example ? '예시' : '내 조건'} ${condition}. ${premise} 후보가 있는 답변 ${total}건에서 ${after}건.`,
-  }
+  return { html, status: statusOf(compared) }
 }
 
 // 부산항 대신 열 부산 시설. 규정상 후보가 없으면 수칙을 대조한 확인 필요 시설을 고른다.
@@ -374,7 +440,8 @@ export function soldoutCard(data, profile, state = null) {
   return `<section class="soldout-wrap" aria-label="만석 가정과 답변 읽기">
     <details id="soldout" class="soldout"${state ? ' open' : ''}>
       <summary id="soldout-title"><span><b>부산항이 만석이라면?</b> <small>부산항 전체를 뺀 가정 · 후보가 있는 답변</small></span>
-        <span class="soldout-peek">${total}건 → <b>${after}건</b></span>${ico('down')}</summary>
+        <span class="soldout-peek">${total}건 → <b>${after}건</b></span>
+        ${harborMarkup(harborState(data, profile, state))}${ico('down')}</summary>
       <div id="soldout-body">${soldoutBody(data, profile, state ?? {}).html}</div>
     </details>
     <p class="soldout-lead">${countOf(measured)}을 우리 개 조건으로 읽으면</p>

@@ -46,7 +46,7 @@ const js = buildSync({
   format: 'iife',
   platform: 'browser',
 }).outputFiles[0].text
-const css = ['screen', 'motion', 'postcard', 'welcome', 'notebook', 'personal', 'weekly', 'provenance', 'opening', 'decision', ...(live ? ['live'] : [])]
+const css = ['screen', 'motion', 'postcard', 'welcome', 'notebook', 'personal', 'weekly', 'provenance', 'opening', 'decision', 'harbor', ...(live ? ['live'] : [])]
   .map((name) => text('src/' + name + '.css'))
   .join('\n')
 const catalogCss = headingCss(css) + '\n' + text('src/catalog.css')

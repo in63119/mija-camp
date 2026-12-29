@@ -1,0 +1,476 @@
+/* 부산항의 낮. 주인공의 위치와 버튼의 터치 중심은 8번과 7번에서 공유한다. */
+body:has(.bay) {
+  --pine: #113e39;
+  --sand: #f4efdf;
+  --line: #d9d7c6;
+  --forest: #095e52;
+  background: #f5f1e6;
+}
+body:has(.bay) header { background: #fffaf0; border-color: #ded9ca; }
+body:has(.bay) .edit { background: #edeee1; border: 1px solid #d0d7c3; }
+body:has(.bay) .brand b { color: #c94421; }
+body:has(.bay) nav button.current::after { height: 4px; border-radius: 4px 4px 0 0; background: #d75028; }
+.stage.bay {
+  background: #fffaf0;
+  border-color: #d4ceba;
+  box-shadow: 0 3px 0 #e1ddcc, 0 12px 35px #5f4f2b0b;
+  border-radius: 26px;
+}
+.bay .stagehead { background: #fffaf0; }
+.bay .card-open { color: #184639; border-color: #c4c8b5; background: #fffdf6; }
+.bay .stagehead .eyebrow { color: #46645d; }
+.bay .stagehead h1 { letter-spacing: -.055em; }
+.bay .scene {
+  isolation: isolate;
+  background: linear-gradient(#f38673 55%, #b6be6c 55%);
+  align-content: end;
+}
+.bay .garland {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  z-index: 1;
+  pointer-events: none;
+}
+.bay .land { align-self: end; }
+.bay .scene-source { z-index: 2; }
+.bay .comparison { background: #fffaf0; }
+.bay .comparison.pass { background: #f1f5e7; }
+.bay .comparison h2 { color: #103d38; letter-spacing: -.062em; }
+.bay .comparison em { color: #bc421a; }
+.bay .comparison.pass em { color: #15624b; }
+.bay .comparison em:after { height: .12em; bottom: .03em; background: #f8b85e; }
+.bay .comparison p { color: #405952; }
+.bay .comparison.block .eyebrow { background: #fae2cf; color: #9a3617; }
+.bay .comparison.pass .eyebrow { background: #dbead6; }
+.bay .pair { color: #25534a; }
+.bay .from-eight { color: #674838; }
+.bay .from-eight b {
+  background: #f5eddd;
+  border: 1px solid #bcaa87;
+  box-shadow: 0 2px #d8ceba;
+  color: #71412a;
+}
+.bay .to-seven {
+  border: 1px solid #054a3f;
+  background: #076052;
+  box-shadow: 0 4px #063b32, 0 7px 12px #14342421;
+  color: #fffdf3;
+}
+.bay .to-seven:hover { background: #004c41; }
+.bay .to-seven b { color: #ffdc79; }
+.bay .arrived.has-near { color: #195640; background: #e1eddc; }
+.bay .comparison .soldout-jump { background: #153c50; border-color: #153c50; color: #fff8da; }
+.bay .comparison .soldout-jump:hover { color: #ffe09a; background: #182e49; }
+.bay #reveal { background: #fffdf7; }
+.bay #reveal .news-open { background: #f9f1df; border-color: #ebd4b1; box-shadow: none; }
+.bay #reveal .personal-open { background: #fffdf7; border-color: #b3c9bb; color: #184638; }
+.bay #reveal .personal-open:hover { background: #eef4e8; }
+.bay #reveal .booking a { background: #095a4d; color: #fffdf5; }
+.bay #reveal .news-open:hover { background: #ffecbe; }
+.bay #reveal .contrast li { border-radius: 8px; }
+@media (min-width: 1061px) and (min-height: 721px) {
+  .bay .stagehead { padding: 21px 32px; }
+  .bay .stagehead h1 { font-size: 31px; }
+  .bay .stagehead .eyebrow { font-size: 14px; gap: 9px; margin-bottom: 4px; }
+  .bay .scene { padding-top: 5%; }
+  .bay .comparison h2 { font-size: clamp(30px, 2.72vw, 37px); margin: 21px 0 10px; }
+  .bay .comparison p { font-size: 17px; line-height: 1.6; }
+  .bay .comparison { padding: 28px 34px 32px; }
+  .bay .comparison .line { min-height: 36px; }
+  .bay .crossing { margin-top: 24px; }
+  .bay .comparison .soldout-jump { line-height: 38px; padding-inline: 15px; font-size: 15px; }
+  .bay .to-seven { min-height: 64px; }
+}
+@media (min-width: 851px) {
+  .bay .stagehead .purpose-source { margin-left: 8px; padding-left: 15px; border-left: 1px solid #cfcdbf; font-weight: 600; }
+  .bay .opening { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 26px; padding-block: 5px; }
+  .bay .opening-ticket { padding-block: 14px; }
+  .bay .opening .ticket-foot { flex-direction: column; gap: 2px; align-items: start; }
+  .bay .ticket-foot summary, .bay .ticket-foot a { line-height: 1.7; }
+  .bay .ticket-foot:has(details[open]) { grid-column: 1/-1; align-items: start; padding-bottom: 15px; }
+}
+@media (max-width: 479px) and (min-height: 720px), (min-width: 480px) and (max-width: 850px) and (min-height: 966px) {
+  .bay .scene { padding-top: 8%; }
+  .bay .stagehead { padding: 15px 5%; }
+  .bay .stagehead .eyebrow { font-size: 13px; }
+  .bay .stagehead h1 { font-size: clamp(22px, 5.9vw, 29px); margin-top: 3px; }
+  .bay .card-open { height: 44px; font-weight: 750; }
+  .bay .control button { height: 44px; width: 44px; }
+  .bay .comparison { padding: 17px 5% 22px; }
+  .bay .comparison h2 { font-size: clamp(23px, 6.7vw, 31px); margin: 12px 0 6px; }
+  .bay .comparison p { font-size: 16px; line-height: 1.5; min-height: 3em; }
+  .bay .comparison .line { min-height: 32px; }
+  .bay .crossing { margin-top: 14px; }
+  .bay .to-seven { font-size: 18px; min-height: 56px; }
+  .bay .opening { padding-inline: 5%; }
+}
+@media (max-width: 850px) {
+  .bay .stagehead .purpose b, .bay .stagehead:has(.purpose) .ic.pin { display: none; }
+  .stage.bay { border-radius: 20px; }
+}
+@media (max-width: 479px) and (min-height: 600px) {
+  body:has(.bay) main, body:has(.bay) .top { width: 94%; }
+  .bay .control { right: 8px; left: auto; }
+  .bay .opening-head strong { font-size: clamp(15px,4.32vw,18px); }
+  .bay .comparison .soldout-jump { min-width: 136px; text-align: center; line-height: 34px; }
+}
+@media (max-width: 369px) {
+  .bay .opening-source { font-size: 11px; }
+  .bay .stagehead .purpose { font-size: 11px; }
+  .bay .comparison .soldout-jump { min-width: 0; }
+}
+@media (max-height: 600px) {
+  .bay .garland { display: none; }
+}
+
+/* 밤의 부산항. summary 자체가 스위치여서 키보드와 터치가 같은 경로를 쓴다. */
+#soldout {
+  border: 0;
+  max-width: none;
+  background: #fffdf7;
+}
+#soldout-title { padding: 0; display: block; border-radius: 20px; overflow: hidden; }
+#soldout-title:focus-visible { outline-color: #c34c20; outline-offset: 3px; }
+#soldout-title > :not(.harbor) { display: none; }
+.harbor {
+  background-color: #0c3040;
+  background-image:
+    radial-gradient(1px 1px at 23% 21%, #fff6d9 99%, transparent),
+    radial-gradient(1px 1px at 70% 46%, #ffd786ac 99%, transparent),
+    linear-gradient(180deg,#111f3a,#233857 17%,#0a343c 34%,#092d35);
+  background-size: 79px 71px, 133px 66px, auto;
+  display: grid;
+  position: relative;
+  isolation: isolate;
+  text-align: center;
+  place-items: center;
+  grid-template-columns: minmax(0,1fr);
+  padding: 20px 0;
+  color: #fff9e7;
+  letter-spacing: -.035em;
+  touch-action: manipulation;
+}
+.harbor-kicker {
+  font-size: 13px;
+  color: #ffdb8a;
+  font-weight: 700;
+  letter-spacing: .01em;
+  padding-inline: 8px;
+}
+.harbor-title {
+  font-size: clamp(21px, 5.9vw, 29px);
+  line-height: 1.25;
+  font-weight: 850;
+  padding-inline: 8px;
+  margin-top: 4px;
+  letter-spacing: -.045em;
+}
+.harbor .night-bridge {
+  grid-row: 3;
+  z-index: -1;
+  width: 100%;
+  height: clamp(67px, 17vw, 104px);
+  margin-block: 3px -3px;
+  background: linear-gradient(transparent, #233857 46%, #0a343c 80%);
+}
+.harbor-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 7px 9px;
+  width: min(79%, 304px);
+  margin-block: 8px 12px;
+  align-items: end;
+}
+:is(.harbor-grid,.switch-grid) i {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.65;
+  background: radial-gradient(50% 14% at 50% 89%, #041e26 94%, transparent);
+}
+:is(.harbor-grid,.switch-grid) i::before, :is(.harbor-grid,.switch-grid) i span::before {
+  content: '';
+  position: absolute;
+  inset: 0 3% 10% 5%;
+  clip-path: polygon(0 94%, 33% 4%, 71% 4%, 100% 86%,96% 91%,64% 100%);
+  background: #55757b;
+}
+:is(.harbor-grid,.switch-grid) i::after, :is(.harbor-grid,.switch-grid) i span::after {
+  content: '';
+  position: absolute;
+  inset: 7% 6% 14% 11%;
+  clip-path: polygon(0 96%,30% 0,61% 97%,52% 98%,31% 33%,15% 93%,62% 98%,30% 0,68% 0,100% 88%,61% 100%);
+  background: #153e48;
+}
+:is(.harbor-grid,.switch-grid) i[data-light="blank"] { opacity: .5; }
+:is(.harbor-grid,.switch-grid) i[data-light="blank"]::before { background: #648489; }
+:is(.harbor-grid,.switch-grid) i > span {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  filter: drop-shadow(0 0 6px #ffae4396);
+}
+:is(.harbor-grid,.switch-grid) i span::before { background: #fff1a7; }
+:is(.harbor-grid,.switch-grid) i span::after { background: linear-gradient(70deg,#ffdf75,#fca942 52%,#f07136 54%,#ffcd6a); }
+:is(.harbor-grid,.switch-grid) i:not([data-light="kept"]) > span { opacity: 0; }
+.harbor-note {
+  display: block;
+  padding: 2px 12px;
+  color: #e1ebe0;
+  font-size: 14px;
+  line-height: 1.48;
+  min-height: 3.25em;
+  align-content: center;
+  text-wrap: balance;
+}
+.harbor-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  margin-top: 12px;
+  border-radius: 13px;
+  background: #ffd16d;
+  color: #122f37;
+  width: min(86%,320px);
+  box-shadow: 0 3px #b87327;
+  font-weight: 850;
+  font-size: 17px;
+}
+.harbor-action::after { content: '→'; font-size: 21px; font-weight: 600; }
+#soldout[open] .harbor-action { color: #fff9eb; background: #1b464c; box-shadow: none; border: 1px solid #86a5a1; }
+#soldout[open] .harbor-action::after { content: '↶'; }
+#soldout-title:hover .harbor-action { filter: brightness(1.07); }
+#soldout-body { padding: 16px 0 0; }
+#soldout .soldout-choice button { min-height: 44px; }
+#soldout .soldout-score { margin-top: 8px; }
+#soldout .soldout-choice { background: #f1f0e8; }
+#soldout .soldout-choice [aria-pressed=true] { background: #123e39; color: #fffef3; }
+#soldout-result { background: #edf4e9; color: #144235; }
+#soldout .punches > div { display: none; }
+#soldout .punches small { display: block; margin-top: 5px; font-size: 13px; }
+@media (min-width: 760px) {
+  .harbor {
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+    grid-template-rows: auto auto 1fr auto;
+    text-align: left;
+    align-items: start;
+    justify-items: start;
+    padding: 30px 4%;
+    background-image:
+      radial-gradient(1px 1px at 23% 21%, #fff6d9 98%, transparent),
+      radial-gradient(1px 1px at 70% 46%, #ffd786ac 98%, transparent),
+      linear-gradient(155deg,#101e39 10%,#233857 63%,#123e46);
+  }
+  .harbor-grid {
+    grid-area: 1 / 2 / -1;
+    align-self: center;
+    justify-self: center;
+    gap: 10px 16px;
+    margin: 0;
+    width: min(90%, 330px);
+  }
+  .harbor .night-bridge {
+    grid-area: auto;
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    height: 90%;
+    margin: 0;
+    opacity: .38;
+    mask-image: linear-gradient(90deg,#000 0%, transparent 54%);
+  }
+  .harbor-kicker, .harbor-title, .harbor-note, .harbor-action { grid-column: 1; padding: 0; }
+  .harbor-note { margin-top: 9px; max-width: 26em; }
+  .harbor-action { width: 190px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.still) .night-switch[open] [data-light="lost"] span { animation: lights-out .66s ease-out both; }
+  html:not(.still) #soldout:not(:has(.is-example)) .harbor-grid [data-light="lost"] span { animation: lights-out 1.28s ease-out both; }
+
+  html:not(.still) #soldout[open]:not(:has(.is-example)) .harbor:has([data-light="lost"]) .harbor-title {
+    animation: harbor-count 1.25s ease-out both;
+  }
+}
+@keyframes lights-out {
+  0%, 49% { opacity: 1; transform: none; }
+  62% { opacity: 1; transform: scale(1.05); filter: drop-shadow(0 0 10px #ffd67b); }
+  78%, 100% { opacity: 0; transform: scale(.9); }
+}
+@keyframes harbor-count {
+  0%, 62% { opacity: 0; transform: translateY(5px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 479px) and (min-height: 721px) {
+  #reveal:has(.news) .time-trip, #reveal:has(.news) .origin { grid-row: 3; }
+  #reveal:has(.news) .discovery { grid-row: 4; }
+  #reveal:has(.news) .contrast { grid-row: 5; }
+  #reveal:has(.news) .discovery h2 { margin-block: 4px; }
+}
+@media (min-width: 370px) and (max-width: 479px) and (min-height: 721px), (min-width: 1061px) and (min-height: 721px) {
+  .bay .stagehead { padding-inline: 0; }
+  .stage.bay { border: none; border-radius: 0; box-shadow: none; background: transparent; overflow: visible; }
+  .bay .stagehead { padding-top: 4px; padding-bottom: 16px; background: transparent; }
+  .bay .scene { border-radius: 23px 23px 0 0; }
+  .bay .comparison, .bay .comparison.pass { background: #fffdf7; }
+  .bay .comparison.block .eyebrow, .bay .comparison.pass .eyebrow {
+    color: #9a3416;
+    background: none;
+    padding-left: 0;
+    padding-right: 0;
+    font-weight: 800;
+    font-size: 14px;
+  }
+  .bay .comparison.pass .eyebrow { color: #11523d; }
+  .bay .comparison .soldout-jump {
+    display: inline-flex; align-items: center; justify-content: center;
+    background: #152e48; min-height: 44px; gap: 7px; border-radius: 12px;
+    margin-block: -6px; padding-inline: 12px; font-size: 14px;
+  }
+  .bay .comparison .soldout-jump::before {
+    content: ''; display: block; width: 12px; height: 12px;
+    border-radius: 50%; box-shadow: -4px 2px #ffd071; transform: rotate(-28deg);
+  }
+  .bay .comparison .soldout-jump::after { inset: 0; }
+  .bay .opening { border-radius: 0 0 22px 22px; background: #fffdf7; }
+  .bay #reveal { border-radius: 0 0 22px 22px; border-top: 1px dashed #d3b285; }
+  .bay .purpose { font-weight: 700; }
+  .bay .stagehead .card-open { background: transparent; border: 1px solid #babbaa; }
+}
+@media (min-width: 1061px) and (min-height: 721px) {
+  .bay .scene { border-radius: 26px 0 0 0; }
+  .bay .comparison { border-radius: 0 26px 0 0; }
+  .bay .comparison .soldout-jump { padding-inline: 18px; font-size: 16px; }
+}
+
+/* 첫 화면의 작은 야영장은 같은 질문에 대한 가정 한 가지만 바꾼다. */
+.bay .opening:has(.night-switch) {
+  padding: 0;
+  border: 0;
+  background: none;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: 0 24px;
+}
+.bay:has(.night-switch) .comparison { border-radius: 0 0 22px 22px; }
+.night-switch {
+  grid-column: 1 / -1;
+  margin-top: 14px;
+  border-radius: 20px;
+  color: #fff8e8;
+  background:
+    radial-gradient(1px 1px at 9% 22%, #fff6db94 98%, transparent) 0 0/111px 89px,
+    radial-gradient(1px 1px at 62% 69%, #edd59566 98%, transparent) 0 0/83px 43px,
+    linear-gradient(125deg,#172a49,#113e49);
+}
+.night-switch summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  padding: 20px 5% 16px;
+  cursor: pointer;
+  list-style: none;
+  border-radius: inherit;
+  touch-action: manipulation;
+}
+.night-switch summary::-webkit-details-marker { display: none; }
+.switch-kicker { font-size: 13px; font-weight: 700; color: #ffdc97; }
+.switch-head { font-size: clamp(18px,5.3vw,23px); letter-spacing: -.046em; line-height: 1.35; }
+.switch-kicker, .switch-head { grid-column: 1; }
+.switch-act {
+  grid-area: 1/2/3/3;
+  display: flex;
+  align-items: center;
+  color: #132f3a;
+  font-size: 14px;
+  font-weight: 800;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: #ffcf70;
+  box-shadow: 0 3px #c47f32;
+}
+.night-switch summary:hover .switch-act { background: #ffe19f; }
+.switch-act .when-out { min-width: 5.9em; text-align: center; }
+.switch-act .when-out::before { content: '↶ '; }
+.switch-grid {
+  display: grid;
+  grid-column: 1/-1;
+  width: 100%;
+  grid-template-columns: repeat(12,1fr);
+  gap: 7px 5px;
+  margin: 16px 0 10px;
+}
+.switch-grid i { min-width: 0; }
+.switch-caption { grid-column: 1/-1; color: #c7dfdd; font-size: 13px; line-height: 1.5; }
+.night-switch:not([open]) [data-light="lost"] > span { opacity: 1; }
+.night-switch[open] .when-lit, .night-switch:not([open]) .when-out { display: none; }
+.night-switch p.switch-result {
+  padding: 13px 5% 16px;
+  color: #fff4d4;
+  border-top: 1px dashed #ffffff45;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.night-switch ~ .opening-ticket { padding-inline: 5%; }
+.night-switch ~ .ticket-foot { padding-inline: 5%; }
+@media (max-width: 359px) {
+  .night-switch summary { padding: 14px 12px; }
+  .switch-head { font-size: 16px; }
+  .switch-kicker, .switch-caption { font-size: 12px; }
+  .switch-act { padding-inline: 9px; font-size: 13px; }
+}
+@media (min-width: 600px) {
+  .night-switch summary {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 45%) auto;
+    gap: 3px 16px;
+    padding: 22px 4%;
+  }
+  .switch-head { font-size: clamp(18px, 2.25vw, 26px); }
+  .switch-grid { grid-area: 1 / 2 / 4 / 3; margin: 0; gap: 8px; }
+  .switch-act { grid-area: 1/3/4/4; min-width: 124px; min-height: 52px; font-size: 16px; justify-content: center; }
+  .switch-caption { grid-column: 1; }
+  .night-switch p.switch-result { padding-inline: 4%; text-align: center; }
+}
+@media (min-width: 600px) and (max-width: 900px) {
+  .night-switch summary { grid-template-columns: 1fr minmax(0, 32%) auto; }
+  .switch-grid { grid-template-columns: repeat(6,1fr); gap: 6px; }
+}
+@media (min-width: 851px) {
+  .night-switch ~ .ticket-foot { padding: 14px 40px 14px 0; }
+  .night-switch ~ .ticket-foot:has(details[open]) { padding-inline: 4%; }
+}
+
+/* 해 질 때 수칙과 이동 버튼, 미자의 표정은 그대로 보인다. */
+.bay:has(.night-switch[open]) .skyline { filter: grayscale(1) brightness(.47) sepia(1) hue-rotate(168deg) saturate(2.1) brightness(.72); }
+.bay:has(.night-switch[open]) .moonrise { opacity: 1; }
+.bay:has(.night-switch[open]) .scene { background: #142b4a; }
+.bay:has(.night-switch[open]) .garland { filter: brightness(.8); }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.still) .bay .skyline, html:not(.still) .bay .moonrise,
+  html:not(.still) .bay .garland, html:not(.still) .bay .scene {
+    transition: filter .46s ease, opacity .52s ease, background-color .44s ease;
+  }
+}
+@media(min-width: 851px), (min-width: 480px) and (max-height: 719px) {
+  .bay:has(.night-switch) .scene { border-bottom-left-radius: 22px; }
+  .bay:has(.night-switch) .comparison { border-bottom-left-radius: 0; }
+}
+
+.bay:has(.night-switch[open]) .cabin-window { fill: #ffb951; }
+.bay:has(.night-switch[open]) .cabin-glint { fill: #ffe9a0; }
+.bay:has(.night-switch[open]) .flowers { filter: brightness(.62) hue-rotate(22deg); }
+.night-switch .switch-result { text-wrap: balance; }
+.bay .stagehead .eyebrow .purpose { letter-spacing: -.025em; }
+@media (max-width: 479px) {
+  .bay .stagehead .eyebrow .purpose { letter-spacing: -.05em; }
+}
+@media (max-width: 369px) {
+  .night-switch summary { padding-block: 12px; }
+  .switch-grid { gap: 5px 4px; margin: 9px 0; }
+  .night-switch { margin-top: 8px; }
+  .switch-caption { font-size: 12px; }
+}
