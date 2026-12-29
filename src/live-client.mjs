@@ -1,11 +1,59 @@
 // MIJA_LIVE=1로 만든 화면에서만 쓴다. 공개 파일을 읽기만 하고 사용자 값은 보내지 않는다.
-import { FEED_URL, INTERVAL, STALE, isStale, parseFeed, pinsOf, relation } from './live-feed.mjs'
+import {
+  FEED_URL,
+  INTERVAL,
+  STALE,
+  isPastWeek,
+  isStale,
+  kstSunday,
+  parseFeed,
+  pinsOf,
+  relation,
+} from './live-feed.mjs'
 import { kst } from './provenance.mjs'
 
 const SLOW = 2_000
 const LIMIT = 12_000
 const AGAIN = 60_000 // 탭을 자주 오가도 실패한 조회를 연달아 반복하지 않는다
 const MAX_LENGTH = 4_000_000
+const MINUTE = 60_000
+
+/**
+ * KST 일요일이 바뀌면 onChange를 부른다. 돌려준 함수는 지금 바로 다시 본다.
+ * 기기가 잠들면 긴 타이머가 밀리므로 매분 정각에 날짜를 본다. 네트워크는 쓰지 않는다.
+ */
+export function watchWeek(onChange) {
+  let week = kstSunday(new Date())
+  let timer
+  function look() {
+    clearTimeout(timer)
+    timer = setTimeout(look, MINUTE - (Date.now() % MINUTE))
+    const current = kstSunday(new Date())
+    if (current === week) return
+    week = current
+    onChange()
+  }
+  look()
+  return look
+}
+
+// ok로 확인한 자료도 주가 바뀌면 이번 주 측정을 기다리는 상태다.
+const stateOf = (feed, now) => (feed.state === 'ok' && isPastWeek(feed.weeks, now) ? 'pending' : feed.state)
+
+/**
+ * 요약이 지난 자료를 '이번 주'라고 부르지 않게 하는 data.refresh 값.
+ * feed: 화면 자료를 확인한 기록이나 제안 중인 새 자료. 없으면 내장 상태 built와 화면의 주만 본다.
+ */
+export function refreshOf(weeks, feed, { offered = false, built, now = Date.now() } = {}) {
+  if (!feed)
+    return isPastWeek(weeks, now) && !['failed', 'pending'].includes(built?.state)
+      ? { ...built, state: 'pending' }
+      : built
+  const known = stateOf(feed, now)
+  const state = known === 'ok' && isStale(feed, now) ? 'pending' : known
+  const attempted = feed.checked
+  return offered ? { state: state === 'ok' ? 'offered' : state, attempted, offered: true } : { state, attempted }
+}
 
 /** 조회 순서와 시간 제한을 맡는다. 화면은 onChange(state)에서 그린다. */
 export function monitor({
@@ -107,20 +155,23 @@ export function describe({ phase, slow, error, manual, feed }, offered = false, 
       ? make('wait', ['확인이 늦어지고 있어요', '화면의 자료는 그대로 볼 수 있어요.'])
       : make('wait', ['최신 자료를 확인하고 있어요', ''], false)
   if (phase === 'error') return make('warn', errors[error])
+  const state = stateOf(feed, now)
   if (offered) {
     const trouble =
-      feed.state === 'failed'
+      state === 'failed'
         ? ' · 최근 자동 수집은 실패했어요'
         : isStale(feed, now)
           ? ' · 자동 수집은 늦어지고 있어요'
-          : ''
+          : state === 'pending'
+            ? ' · 이번 주 측정은 기다리고 있어요'
+            : ''
     return make('new', ['새 자료가 도착했어요' + trouble, '보던 화면은 그대로예요. 원할 때 적용하세요.'])
   }
   if (isStale(feed, now))
     return make('warn', ['자동 수집이 늦어지고 있어요', '8시간 넘게 새 확인 기록이 없어요. 저장된 자료를 보여 드려요.'])
-  if (behind && feed.state !== 'failed')
+  if (behind && state !== 'failed')
     return make('wait', ['받은 자료가 화면보다 오래됐어요', '화면의 자료는 그대로예요.'], manual)
-  return make(feed.state === 'ok' ? 'ok' : 'warn', results[feed.state], manual || feed.state !== 'ok')
+  return make(state === 'ok' ? 'ok' : 'warn', results[state], manual || state !== 'ok')
 }
 
 /**
@@ -135,6 +186,8 @@ export function startLive({ data, canReplace, replace, sync }) {
   const notice = $('live-top')
   const [noticeTitle, noticeAction] = notice.children
   const pins = pinsOf(data.answers)
+  const built = data.refresh
+  let used = null // 화면에 있는 자료를 확인한 마지막 기록
   let offered = null
   let behind = false
   let touched = false
@@ -186,48 +239,56 @@ export function startLive({ data, canReplace, replace, sync }) {
     applyButton.disabled = !offered
     renderNotice(state, text)
   }
-  function use(feed) {
-    const attempted = feed.checked
-    if (offered) {
-      data.refresh = { state: feed.state === 'failed' ? 'failed' : 'offered', attempted, offered: true }
-      return
-    }
-    // 요약이 지난 자료를 '이번 주'라고 부르지 않게 한다.
-    data.refresh = { state: feed.state === 'ok' && isStale(feed) ? 'pending' : feed.state, attempted }
+  const refresh = () => refreshOf(data.weeks, offered ?? used, { offered: Boolean(offered), built })
+  // 상태가 그대로면 화면을 건드리지 않는다. force면 시각만 바뀐 경우까지 맞춘다.
+  function mark(force = false) {
+    const next = refresh()
+    if (!force && JSON.stringify(next) === JSON.stringify(data.refresh)) return
+    data.refresh = next
+    sync(true)
   }
   function accept(feed) {
     offered = null
     const kind = relation(data, feed)
     // 내용이 같아도 화면 자료를 저장하기 전의 확인 기록이면 최신 확인으로 쓰지 않는다.
     behind = kind === 'behind' || (kind === 'same' && Date.parse(feed.checked) < Date.parse(data.captured))
-    if (behind) return
+    if (behind) return mark()
     if (kind === 'new' && !untouched()) offered = feed
-    use(feed)
-    if (kind === 'new' && !offered) return replace(feed, true)
+    else used = feed
+    if (kind === 'new' && !offered) {
+      data.refresh = refresh()
+      return replace(feed, true)
+    }
     if (kind === 'same' && Date.parse(feed.captured) > Date.parse(data.captured)) data.captured = feed.captured
-    sync(!offered)
+    mark(true)
   }
 
   const feeds = monitor({
     parse: (value) => parseFeed(value, pins),
     onChange(state) {
       if (state.phase === 'done') accept(state.feed)
-      else if (state.phase === 'error' && state.feed && !behind) {
-        // 조회가 계속 실패하는 사이 앞서 받은 기록이 오래됐을 수 있다.
-        use(state.feed)
-        sync(!offered)
-      }
+      // 조회가 계속 실패하는 사이 앞서 받은 기록이 오래됐을 수 있다.
+      else if (state.phase === 'error') mark()
       render(state)
     },
   })
+  const lookWeek = watchWeek(() => {
+    mark()
+    render(feeds.state)
+  })
   window.addEventListener('online', () => feeds.check())
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) feeds.resume()
+    if (document.hidden) return
+    lookWeek()
+    feeds.resume()
   })
   window.addEventListener('pageshow', (e) => {
-    if (e.persisted) feeds.check()
+    if (!e.persisted) return
+    lookWeek()
+    feeds.check()
   })
   place()
+  mark() // 응답을 기다리거나 오프라인이어도 내장 자료의 주가 지났으면 바로 알린다
   feeds.check()
   return {
     place,
@@ -240,7 +301,8 @@ export function startLive({ data, canReplace, replace, sync }) {
       if (!offered) return
       const feed = offered
       offered = null
-      use(feed)
+      used = feed
+      data.refresh = refresh()
       replace(feed, false)
       render(feeds.state)
     },

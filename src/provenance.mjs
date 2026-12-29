@@ -59,9 +59,14 @@ const refreshes = new Map([
   ['offered', ['새 자료 있음', '지금은 이전 자료를 보여 드려요. 화면 맨 아래에서 새 자료를 적용할 수 있어요.']],
 ])
 
+// 실패나 대기를 알리는 중에도 적용할 새 자료가 있다.
+const alsoOffered = (refresh) => Boolean(refresh?.offered) && refresh.state !== 'offered'
+
 // 접힌 카드에서도 보일 짧은 상태. 알릴 일이 없으면 빈 문자열이다.
 export const refreshFlag = ({ refresh }) =>
-  ['failed', 'pending', 'offered'].includes(refresh?.state) ? refreshes.get(refresh.state)[0] : ''
+  ['failed', 'pending', 'offered'].includes(refresh?.state)
+    ? refreshes.get(refresh.state)[0] + (alsoOffered(refresh) ? ' · 새 자료 있음' : '')
+    : ''
 
 export function refreshStatus(data, week = data.weeks[0]) {
   const known = refreshes.get(data.refresh?.state)
@@ -74,6 +79,7 @@ export function refreshStatus(data, week = data.weeks[0]) {
     `${known && !data.refresh.offered ? '마지막 성공' : '저장 시각'} ${saved}`,
     known && `최근 시도 ${kst(data.refresh.attempted) ?? '기록 없음'}`,
     known?.[1],
+    known && alsoOffered(data.refresh) && '새 자료 있음 · 화면 맨 아래에서 적용할 수 있어요.',
   ].filter(Boolean)
   return `<p class="refresh-status${known ? ' is-' + data.refresh.state : ''}">${known ? `<b>${known[0]}</b> ` : ''}${parts.map((text) => `<span>${text}</span>`).join(' ')}</p>`
 }

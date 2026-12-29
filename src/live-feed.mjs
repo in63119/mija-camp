@@ -52,13 +52,13 @@ function parsePlace(place) {
 
 function parseAnswer(row, pins, weeks) {
   check(isObject(row))
-  const { slug, week, questionId, regionId, method, at, status, places, citations } = row
-  const model = typeof row.model === 'string' ? row.model.trim() : ''
+  const { slug, week, questionId, regionId, method, model, at, status, places, citations } = row
   const pin = pins.get(slug)
   check(pin && pin.questionId === questionId && pin.regionId === regionId)
   // 방법론 버전은 주마다 달라질 수 있다. 같은 질문과 주 안의 일치는 parseSnapshot이 본다.
   check(typeof method === 'string' && /^\d+(?:\.\d+)*$/.test(method))
-  check(weeks.includes(week) && isText(model, 120))
+  // 수집기와 같은 계약이다. 앞뒤 공백을 고쳐 받지 않는다.
+  check(weeks.includes(week) && isText(model, 120) && model === model.trim())
   check(kstSunday(new Date(time(at))) === week)
   check(status === 'ok' || status === 'empty')
   check(Array.isArray(places) && places.length <= 100 && (status === 'ok' || !places.length))
@@ -115,6 +115,8 @@ export function parseFeed(value, pins) {
 }
 
 export const isStale = ({ checked }, now = Date.now()) => now - Date.parse(checked) > STALE
+/** 자료의 최신 주가 KST 기준으로 이미 지났는지. 자료가 시계보다 앞서면 지난 것이 아니다. */
+export const isPastWeek = (weeks, now = Date.now()) => weeks[0] < kstSunday(new Date(now))
 
 const fingerprint = ({ weeks, answers }) =>
   JSON.stringify([

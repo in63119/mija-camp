@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import raw from '../data/answers.json' with { type: 'json' }
-import { describe as statusOf, monitor } from '../src/live-client.mjs'
-import { FEED_URL, parseFeed, parseSnapshot, pinsOf, relation, relocate } from '../src/live-feed.mjs'
+import { describe as statusOf, monitor, refreshOf, watchWeek } from '../src/live-client.mjs'
+import { FEED_URL, isPastWeek, isStale, parseFeed, parseSnapshot, pinsOf, relation, relocate } from '../src/live-feed.mjs'
 import { refreshFlag, refreshStatus } from '../src/provenance.mjs'
 import { nextFeed } from '../src/publish-live.mjs'
 
@@ -156,13 +156,21 @@ test('C6 방법론은 같은 질문과 주 안에서만 같으면 된다', () =>
   }
 })
 
-test('C7 공백만 다른 모델과 대소문자만 다른 장소, 겹치거나 뒤집힌 순번을 거부한다', () => {
-  const spaced = snapshot()
-  spaced.answers[0].model += ' '
-  assert.equal(parseSnapshot(spaced, pins).answers[0].model, 'vendor/model-0')
-  spaced.answers[1].model = 'vendor/model-0'
-  assert.throws(() => parseSnapshot(spaced, pins), { message: 'invalid feed' })
+test('C7 앞뒤 공백이 있는 모델과 같은 모델의 중복을 거부한다', () => {
+  assert.equal(parseSnapshot(snapshot(), pins).answers[0].model, 'vendor/model-0')
+  for (const model of ['vendor/model-0 ', ' vendor/model-0', 'vendor/model-0\n', '\u00a0vendor/model-0', ' ', '', null]) {
+    const spaced = snapshot()
+    spaced.answers[0].model = model
+    assert.throws(() => parseSnapshot(spaced, pins), { message: 'invalid feed' }, JSON.stringify(model))
+    const feed = feedOf(spaced, '2026-12-20T07:00:00.000Z')
+    assert.throws(() => parseFeed(feed, pins), { message: 'invalid feed' }, JSON.stringify(model))
+  }
+  const twice = snapshot()
+  twice.answers[1].model = twice.answers[0].model
+  assert.throws(() => parseSnapshot(twice, pins), { message: 'invalid feed' })
+})
 
+test('C7 대소문자만 다른 장소, 겹치거나 뒤집힌 순번을 거부한다', () => {
   const id = 'abcdef00-0000-4000-8000-000000000001'
   const withPlaces = (...places) => {
     const next = snapshot()
@@ -324,6 +332,89 @@ test('새 자료를 제안할 때도 수집 실패를 알리고, 뒤처진 자�
   assert.match(statusOf(done, true, now + 9 * HOUR).title, /새 자료가 도착.*늦어지고/)
   assert.match(statusOf(done, false, now, true).title, /화면보다 오래/)
   assert.equal(statusOf(failed, false, now, true).tone, 'warn')
+})
+
+// 1/2 토 21:17 KST에 ok로 확인한 12/27 주 자료
+const saturday = parseFeed(feedOf(snapshot('2026-12-27'), '2027-01-02T12:17:00.000Z'), pins)
+const before = Date.parse('2027-01-02T14:59:59.999Z') // 토 23:59 KST
+const after = Date.parse('2027-01-02T15:31:00Z') // 일 00:31 KST
+const doneWith = (feed) => ({ phase: 'done', slow: false, error: '', manual: false, feed })
+
+test('C8 KST 일요일이 되면 8시간 안에 확인한 자료도 이번 주라고 하지 않는다', () => {
+  assert.equal(isStale(saturday, after), false)
+  assert.equal(isPastWeek(saturday.weeks, before), false)
+  assert.equal(isPastWeek(saturday.weeks, before + 1), true)
+
+  const early = refreshOf(saturday.weeks, saturday, { now: before })
+  assert.equal(early.state, 'ok')
+  assert.equal(refreshFlag({ refresh: early }), '')
+  assert.equal(statusOf(doneWith(saturday), false, before).tone, 'ok')
+
+  const late = refreshOf(saturday.weeks, saturday, { now: after })
+  assert.deepEqual(late, { state: 'pending', attempted: saturday.checked })
+  assert.equal(refreshFlag({ refresh: late }), '측정 대기')
+  const text = statusOf(doneWith(saturday), false, after)
+  assert.equal(text.tone, 'warn')
+  assert.match(text.title, /이번 주 측정을 기다리고/)
+  assert.ok(text.say)
+
+  const failed = { ...saturday, state: 'failed' }
+  assert.equal(refreshOf(failed.weeks, failed, { now: after }).state, 'failed')
+})
+
+test('C8 응답이 없어도 내장 자료의 주가 지났으면 대기로 표시한다', () => {
+  const { weeks } = saturday
+  assert.equal(refreshOf(weeks, null, { now: before }), undefined) // 이번 주 자료는 건드리지 않는다
+  assert.equal(refreshOf(weeks, null, { now: after }).state, 'pending')
+  const built = { state: 'ok', attempted: saturday.checked }
+  assert.equal(refreshOf(weeks, null, { built, now: before }), built)
+  assert.deepEqual(refreshOf(weeks, null, { built, now: after }), { ...built, state: 'pending' })
+  const failed = { ...built, state: 'failed' }
+  assert.equal(refreshOf(weeks, null, { built: failed, now: after }), failed)
+})
+
+test('C8 자료가 시계보다 앞서면 지난 주로 보지 않는다', () => {
+  const now = Date.parse('2026-12-20T08:00:00Z')
+  assert.equal(isPastWeek(saturday.weeks, now), false)
+  assert.equal(refreshOf(saturday.weeks, null, { now }), undefined)
+  assert.equal(refreshOf(saturday.weeks, saturday, { now }).state, 'ok')
+})
+
+test('C8 열린 탭에서 KST 일요일이 되는 순간 한 번만 알린다', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: before - 90_000 })
+  let calls = 0
+  const look = watchWeek(() => calls++)
+  t.mock.timers.tick(90_000)
+  assert.equal(calls, 0)
+  t.mock.timers.tick(1)
+  assert.equal(calls, 1)
+  look()
+  t.mock.timers.tick(10 * 60_000)
+  assert.equal(calls, 1)
+  // 잠들어 타이머가 밀렸어도 돌아온 때 바로 안다.
+  t.mock.timers.setTime(after + 7 * 24 * HOUR)
+  look()
+  assert.equal(calls, 2)
+})
+
+test('C10 제안 중에도 실패, 대기, 8시간 지연을 제안과 함께 알린다', () => {
+  const shown = snapshot('2026-12-20')
+  const cases = [
+    [saturday, before, 'offered', /^새 자료가 도착했어요$/, '새 자료 있음'],
+    [saturday, after, 'pending', /새 자료가 도착.*이번 주 측정은 기다리고/, '측정 대기 · 새 자료 있음'],
+    [{ ...saturday, state: 'pending' }, before, 'pending', /새 자료가 도착.*기다리고/, '측정 대기 · 새 자료 있음'],
+    [{ ...saturday, state: 'failed' }, before, 'failed', /새 자료가 도착.*실패/, '갱신 실패 · 새 자료 있음'],
+    [saturday, after + 9 * HOUR, 'pending', /새 자료가 도착.*늦어지고/, '측정 대기 · 새 자료 있음'],
+  ]
+  for (const [feed, now, state, title, flag] of cases) {
+    const refresh = refreshOf(shown.weeks, feed, { offered: true, now })
+    assert.deepEqual(refresh, { state, attempted: feed.checked, offered: true })
+    assert.match(statusOf(doneWith(feed), true, now).title, title)
+    assert.equal(refreshFlag({ refresh }), flag)
+    const text = refreshStatus({ ...shown, refresh })
+    assert.match(text, /새 자료 있음/)
+    assert.doesNotMatch(text, /마지막 성공/)
+  }
 })
 
 test('적용하지 않은 새 자료가 있으면 화면 자료를 마지막 성공이라고 하지 않는다', () => {

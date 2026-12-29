@@ -210,10 +210,7 @@ try {
       assert.equal(await notice.isVisible(), same.state !== 'ok')
     })
 
-    await scenario('C1·C8 좁은 첫 화면의 목적, 출처, 안내가 겹치지 않는다', same, async ({ page, reply, use, title }) => {
-      await page.goto(SITE)
-      await use(reply({ ...same, state: 'failed' }))
-      await title('자동 수집에 실패')
+    const checkLayout = async (page) => {
       for (const [width, height] of [
         [320, 568],
         [390, 844],
@@ -240,6 +237,74 @@ try {
         })
         assert.deepEqual(problems, [], `${width}×${height}`)
       }
+    }
+    await scenario('C1·C8 좁은 첫 화면의 목적, 출처, 안내가 겹치지 않는다', same, async ({ page, reply, use, title }) => {
+      await page.goto(SITE)
+      await use(reply({ ...same, state: 'failed' }))
+      await title('자동 수집에 실패')
+      await checkLayout(page)
+    })
+    for (const state of ['failed', 'pending'])
+      await scenario(`C1·C8 가장 긴 제안 안내(${state})도 겹치지 않는다`, next, async ({ page, reply, use, title }) => {
+        await page.goto(SITE)
+        await page.keyboard.press('Shift') // 손댄 화면이라 바로 바꾸지 않고 제안한다
+        await use(reply({ ...next, state }))
+        await title('새 자료가 도착했어요 ·')
+        await checkLayout(page)
+      })
+
+    // 화면 자료의 주가 끝나는 토요일 21:17 KST에 ok로 확인했다. 시나리오의 시계는 22:17에서 시작한다.
+    const saturday = { ...same, state: 'ok', checked: iso(Date.parse(data.weeks[0] + 'T12:17:00Z') + 6 * 24 * HOUR) }
+
+    await scenario('C8·C10 열린 탭에서 KST 일요일이 되면 문구만 바꾼다', saturday, async ({ page, reply, use, title }) => {
+      await page.goto(SITE)
+      await use(reply(saturday))
+      await title('최신 자료까지')
+      await page.locator('.to-seven').click()
+      assert.match(await page.locator('.news-text').textContent(), /이번 주/)
+      await page.locator('#soldout-title').click()
+      await page.locator('[data-do="soldout-example:8"]').click()
+      await page.locator('.personal-open').click()
+      const heading = page.locator('#panel .weekly-title b')
+      assert.equal(await heading.textContent(), '지난주와 비교')
+      await page.evaluate(() => {
+        const card = document.querySelector('#panel .weekly')
+        const service = card.querySelector('.weekly-model')
+        card.open = service.open = true
+        service.querySelector('summary').focus()
+        window.kept = [...card.querySelectorAll('button,a,details,summary'), document.activeElement]
+      })
+      const state = () =>
+        page.evaluate(() => ({
+          open: document.getElementById('modal').open,
+          kept: window.kept.every((el) => el.isConnected),
+          focused: document.activeElement === window.kept.at(-1),
+          service: document.querySelector('#panel .weekly-model').open,
+          example: document.querySelector('[data-do="soldout-example:8"]').getAttribute('aria-pressed'),
+          assumed: document.getElementById('soldout').open,
+        }))
+      const before = await state()
+      assert.deepEqual(before, { open: true, kept: true, focused: true, service: true, example: 'true', assumed: true })
+      await page.clock.fastForward(2 * HOUR)
+      await title('이번 주 측정을 기다리고')
+      assert.deepEqual(await state(), before)
+      assert.equal(await heading.textContent(), '저장된 두 주 비교')
+      assert.doesNotMatch(await page.locator('#panel .weekly').textContent(), /지난주|이번 주/)
+      const news = await page.locator('.news-text').textContent()
+      assert.match(news, /측정 대기/)
+      assert.doesNotMatch(news, /이번 주/)
+    })
+
+    await scenario('C8 지난 주 자료는 응답 전부터 이번 주라고 하지 않는다', saturday, async ({ page, reply, use, title }) => {
+      await page.clock.setSystemTime(new Date(Date.parse(saturday.checked) + 3 * HOUR + 14 * 60_000)) // 일 00:31 KST
+      await page.goto(SITE)
+      await page.locator('.to-seven').click()
+      const news = page.locator('.news-text')
+      assert.doesNotMatch(await news.textContent(), /이번 주/)
+      await use(reply(saturday))
+      await title('이번 주 측정을 기다리고')
+      assert.match(await news.textContent(), /측정 대기/)
+      assert.doesNotMatch(await news.textContent(), /이번 주/)
     })
 
     await scenario('C10 같은 자료의 실패 상태를 창과 가정을 둔 채 바로 고친다', same, async ({ page, reply, use, title }) => {

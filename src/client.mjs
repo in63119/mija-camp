@@ -267,6 +267,21 @@ function replaceData({ weeks, answers, captured }, auto) {
   away = away && move(away)
   redraw({ focus: true })
 }
+// 같은 틀로 만든 두 조각에서 달라진 문구만 옮긴다. 버튼, 링크, 접는 항목은 원래 요소를 그대로 둔다.
+function patchText(el, next) {
+  if (el.innerHTML === next.innerHTML) return
+  if (!el.querySelector('button,a,input,select,details,summary')) {
+    el.innerHTML = next.innerHTML
+    return
+  }
+  if (el.childNodes.length !== next.childNodes.length) return
+  for (const [i, node] of [...el.childNodes].entries()) {
+    const other = next.childNodes[i]
+    if (node.nodeName !== other.nodeName) continue
+    if (node.nodeType === Node.ELEMENT_NODE) patchText(node, other)
+    else if (node.data !== other.data) node.data = other.data
+  }
+}
 // 화면을 다시 그리지 않고 자료의 시각과 경고 문구만 고친다. 열린 창, 초점, 입력, 만석 가정은 그대로다.
 function syncStatus(cards) {
   const box = dialog.open ? dialog : document.scrollingElement
@@ -289,6 +304,13 @@ function syncStatus(cards) {
       const next = fresh.content.querySelector(part)
       if (!el || !next || el.innerHTML === next.innerHTML || el.contains(document.activeElement)) continue
       el.innerHTML = next.innerHTML
+    }
+    // 열린 주간 비교의 '이번 주'와 날짜 표기도 맞춘다.
+    const weekly = dialog.open && overlay === 'personal' && mine && panel.querySelector('.weekly')
+    if (weekly) {
+      fresh.innerHTML = personalBody(data, profile, mine).html
+      const next = fresh.content.querySelector('.weekly')
+      if (next) patchText(weekly, next)
     }
   }
   // 위쪽 문구의 길이가 달라져도 보던 내용은 화면의 같은 자리에 둔다.
