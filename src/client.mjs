@@ -4,6 +4,7 @@ import { catalogSection, frame, leads, openView } from './catalog.mjs'
 import { busan, summarize, comparisonPair } from './evidence.mjs'
 import { compareProofs, compareReadout, notebook } from './notebook.mjs'
 import { layout, mountCard, gearName } from './postcard.mjs'
+import { startDuo } from './duo-client.mjs'
 import { landscape } from './landscape.mjs'
 import { startLive } from './live-client.mjs'
 import { relocate, relocateBack } from './live-feed.mjs'
@@ -43,6 +44,7 @@ const pageTitle = document.title
 const initialView = () => openView(data)
 let onlyCandidates = false
 let live = null // 공개 자료 조회. 파일 끝에서 시작한다.
+let duo = null // 친구 창. 파일 끝에서 시작한다.
 let view = initialView(),
   profile = initial(),
   pitch = firstPitch(view.focus),
@@ -359,6 +361,7 @@ function replaceData({ weeks, answers, captured }, auto) {
   }
   away = kept ? back : null // 부산항으로 돌아왔으면 복귀 정보는 끝났다
   redraw({ focus: true })
+  duo?.refresh()
 }
 // 같은 틀로 만든 두 조각에서 달라진 문구만 옮긴다. 버튼, 링크, 접는 항목은 원래 요소를 그대로 둔다.
 function patchText(el, next) {
@@ -466,7 +469,8 @@ function adopt(now) {
 }
 // 프로필에 묶인 창만 닫는다. 진행 중인 엽서와 복사 안내도 함께 버린다.
 function drop() {
-  if (!dialog.open || !['profile', 'share', 'personal'].includes(overlay)) return
+  const own = ['profile', 'share', 'personal'].includes(overlay) || (overlay === 'duo' && duo?.isOwn())
+  if (!dialog.open || !own) return
   discardCard()
   modalEpoch++
   mine = null
@@ -573,6 +577,7 @@ dialog.addEventListener('close', () => {
     if (lost) (opener ?? $('right')).focus({ preventScroll: true })
     // 배경 높이가 달라져 버튼이 화면 밖일 수 있다. 후보로 이동했다면 초점은 #right에 있다.
     if (opener && document.activeElement === opener) opener.scrollIntoView({ block: 'nearest' })
+    duo?.closed()
   }
 })
 // A double tap can straddle a modal boundary. Do not apply its second click
@@ -582,6 +587,7 @@ const tapEdges = {
   history: '[data-do="dismiss"],[data-do^="row:"]',
   notes: '[data-do="dismiss"],[data-do^="row:"]',
   personal: 'button',
+  duo: 'button',
   profile: '[data-do="dismiss"],[data-do="personal-back"],[data-do="forget"],button:not([data-do])',
 }
 dialog.addEventListener('cancel', () => {
@@ -646,7 +652,7 @@ document.addEventListener(
     }
     const edges = dialog.open && tapEdges[overlay]
     const boundary =
-      e.target.closest('[data-do="live-apply"],[data-do="live-show"],[data-do="history"],[data-do="notes"],[data-do="personal"],[data-do="news"],[data-do^="near-"],[data-do^="route-"],[data-do^="soldout-"],.soldout button,#soldout-title,#near-title,.near-jump,.soldout-jump,.night-switch summary,.ticket-foot summary,.opening-ticket,.to-seven') ||
+      e.target.closest('[data-do="duo"],[data-duo],[data-do="live-apply"],[data-do="live-show"],[data-do="history"],[data-do="notes"],[data-do="personal"],[data-do="news"],[data-do^="near-"],[data-do^="route-"],[data-do^="soldout-"],.soldout button,#soldout-title,#near-title,.near-jump,.soldout-jump,.night-switch summary,.ticket-foot summary,.opening-ticket,.to-seven') ||
       (edges && (e.target === dialog || e.target.closest(edges)))
     // 버튼을 누른 자리에 예약 링크가 나타나거나, 새 탭 링크를 두 번 누를 수 있다.
     // 이때는 같은 자리의 링크만 막는다.
@@ -732,6 +738,7 @@ function invalid(el, message) {
   dialog.scrollTop += el.closest('.field').getBoundingClientRect().top - top - 8
 }
 panel.addEventListener('input', (e) => {
+  if (overlay !== 'profile') return
   if (e.target.hasAttribute('aria-invalid')) clearInvalid()
   if (e.target.id === 'name0' && draft.weights.length === 1)
     $('kg0').closest('label').firstChild.data = weightLabel(e.target.value)
@@ -746,6 +753,7 @@ function readDraft() {
 }
 panel.addEventListener('submit', (e) => {
   e.preventDefault()
+  if (e.target.id !== 'settings') return // 친구 창의 폼은 duo-client.mjs가 맡는다
   if (sync()) return
   readDraft()
   for (const el of panel.querySelectorAll('input[inputmode="decimal"]')) {
@@ -1039,9 +1047,8 @@ function share() {
     $('copy-status').textContent = ''
   })
 }
-async function copy() {
-  const target = $('copy-status'),
-    area = panel.querySelector('textarea')
+// 엽서와 친구 창이 함께 쓴다. 앞선 복사가 끝나기 전에는 새로 시작하지 않는다.
+async function copy(target = $('copy-status'), area = panel.querySelector('textarea')) {
   if (copyPending) {
     const token = modalEpoch
     const waiting = '앞선 복사가 끝난 뒤 다시 눌러 주세요.'
@@ -1059,6 +1066,8 @@ async function copy() {
     if (token === modalEpoch && dialog.open) target.textContent = '복사했어요.'
   } catch {
     if (token !== modalEpoch || !dialog.open) return
+    area.hidden = false
+    area.focus()
     area.select()
     target.textContent = '복사 권한이 없어요. 선택된 문구를 직접 복사해 주세요.'
   } finally {
@@ -1083,7 +1092,7 @@ document.addEventListener('keydown', (e) => {
     e.key === 'Enter' &&
     e.repeat &&
     e.target.closest(
-      '.skip,.opening-ticket,.night-switch summary,.ticket-foot summary,.crossing button,.time-trip,.booklet button,[data-do=dismiss],.personal-open,.news-open,.personal button,.personal summary,.personal-return button,.near summary,.near button,.routes button,.soldout summary,.soldout button,.near-back button,[data-do^="live-"],#settings,a[target="_blank"]',
+      '.skip,.opening-ticket,.night-switch summary,.ticket-foot summary,.crossing button,.time-trip,.booklet button,[data-do=dismiss],.personal-open,.news-open,.personal button,.personal summary,.personal-return button,.near summary,.near button,.routes button,.soldout summary,.soldout button,.near-back button,[data-do^="live-"],[data-do=duo],[data-duo],#duo-form,.duo summary,#settings,a[target="_blank"]',
     )
   )
     e.preventDefault()
@@ -1139,6 +1148,9 @@ document.addEventListener('click', (e) => {
       break
     case 'dismiss':
       dialog.close()
+      break
+    case 'duo':
+      duo?.begin(target)
       break
     case 'directory':
       directory()
@@ -1378,6 +1390,7 @@ window.addEventListener('pageshow', (e) => {
     markRestored(consent)
     change(data.route, false)
     if (followed && now.raw !== known) tell(now.state)
+    duo?.enter() // 받은 링크가 주소에 남아 있으면 다시 연다
   }
 })
 function filterPitches() {
@@ -1417,3 +1430,27 @@ document.querySelector('.to-seven')?.removeAttribute('disabled')
 live = __LIVE__
   ? startLive({ data, canReplace: () => !dialog.open && onHomePage(), replace: replaceData, sync: syncStatus })
   : null
+
+duo = startDuo({
+  data,
+  dialog,
+  panel,
+  copy,
+  sync,
+  live: () => live,
+  show(html) {
+    mine = null
+    resume = false
+    fromNear = false
+    open('duo', '친구랑 같이 갈 수 있을까?', html)
+  },
+  own() {
+    if (memory.state !== 'deletionUnknown') return profile
+    // 엽서처럼, 삭제 확인을 못 한 이전 프로필은 공유할 링크에 쓰지 않는다.
+    dialog.close()
+    tell('deletionUnknown')
+    note.scrollIntoView({ block: 'nearest' })
+    return null
+  },
+})
+duo.enter()

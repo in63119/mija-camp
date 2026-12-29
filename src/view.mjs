@@ -162,7 +162,7 @@ function nav(profile, total) {
       ? profile.weights[0] + 'kg'
       : profile.weights.length + '마리'
   return `<header>${button('skip', '자리 판정으로 건너뛰기', 'skip')}<div class="top"><a class="brand" href="#top" data-top title="브린들 퍼그 미자와 캠핑 가는 날"><svg viewBox="0 0 129 96" aria-hidden="true">${dog}</svg>미자는 <b>7</b>번까지</a>
- <nav>${button('home', '자리 찾기', 'current')}${button('directory', `캠핑장 ${total}곳`)}${button('notes', '발견 노트')}</nav>
+ <nav>${button('home', '자리 찾기', 'current')}${button('duo', '친구랑', 'duo-open', '친구랑 같이 갈 수 있을까?', 'aria-haspopup="dialog"')}${button('directory', `캠핑장 ${total}곳`)}${button('notes', '발견 노트')}</nav>
  ${button('profile', ico('dog') + who + ico('edit'), 'edit', `${invite} ${dogs} · ${size}. 반려견과 장비 조건 바꾸기`)}</div></header>`
 }
 function side(data, view, profile, story = summarize(data)) {
@@ -448,5 +448,6 @@ function reveal({ current, other, offset }, camp, actions, who, news) {
       <p class="origin">${link('출처 GenRank.com', source(busan))}</p>
     </div>
     ${news}
+    ${button('duo', `<span>친구랑 같이 갈 수 있을까?</span>${ico('arrow')}`, 'duo-again', '', 'aria-haspopup="dialog"')}
   </section>`
 }

@@ -40,13 +40,14 @@ if (live) {
 const js = buildSync({
   entryPoints: ['src/client.mjs'],
   define: { __LIVE__: String(live) },
+  loader: { '.svg': 'text' },
   bundle: true,
   write: false,
   minify: true,
   format: 'iife',
   platform: 'browser',
 }).outputFiles[0].text
-const css = ['screen', 'motion', 'postcard', 'welcome', 'notebook', 'personal', 'weekly', 'provenance', 'opening', 'decision', 'harbor', ...(live ? ['live'] : [])]
+const css = ['screen', 'motion', 'postcard', 'welcome', 'notebook', 'personal', 'weekly', 'provenance', 'opening', 'decision', 'harbor', 'duo', ...(live ? ['live'] : [])]
   .map((name) => text('src/' + name + '.css'))
   .join('\n')
 const catalogCss = headingCss(css) + '\n' + text('src/catalog.css')

@@ -1,0 +1,773 @@
+/* 친구랑 버튼. 터치 높이는 다른 탭과 같고, 투명 테두리만큼 살구색을 안쪽에 칠한다. */
+.top nav button {
+  white-space: nowrap;
+}
+.top nav .duo-open {
+  align-self: center;
+  min-height: 44px;
+  padding: 0 9px;
+  gap: 5px;
+  border: 5px solid transparent;
+  border-inline-width: 0;
+  border-radius: 17px;
+  background: #ffdcc2;
+  background-clip: padding-box;
+  color: #7d3014;
+  font-weight: 800;
+}
+.top nav .duo-open:hover {
+  background-color: #ffcda8;
+}
+.top nav .duo-open::before {
+  content: '';
+  flex: none;
+  width: 22px;
+  height: 14px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 14'%3E%3Cpath fill='%23277b79' d='M9 13 15 3l6 10z'/%3E%3Cpath fill='%23c94a26' d='M1 13 7 1l6 12z'/%3E%3Cpath fill='%23ffe3a1' d='m5 13 2-5 2 5z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+#reveal .duo-again {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 16px;
+  justify-content: space-between;
+  border: 1px dashed #cf8a62;
+  border-radius: 14px;
+  background: #fff0e2;
+  color: #7d3014;
+  font-size: 15px;
+  text-align: left;
+}
+#reveal .duo-again:hover {
+  background: #ffe2ca;
+}
+@media (max-width: 370px) {
+  .top nav {
+    gap: 2px;
+    font-size: 13px;
+  }
+  .top nav .duo-open {
+    padding: 0 6px;
+    gap: 3px;
+  }
+  .top nav .duo-open::before {
+    width: 18px;
+  }
+}
+@media (min-width: 480px) and (max-width: 650px) and (max-height: 719px) {
+  body:has(.port) .top nav {
+    gap: 3px;
+  }
+  .top nav .duo-open {
+    padding: 0 6px;
+  }
+  .top nav .duo-open::before {
+    display: none;
+  }
+}
+
+/* 초대장 창 */
+#modal:has(.duo) {
+  --paper: #fffdf6;
+  --night: #f3ecdb;
+  --coral: #ac3c1e;
+  --gold: #f7c253;
+  --cut: #d3b285;
+  background: var(--night);
+  scroll-padding: 84px 0 16px;
+}
+#modal:has(.duo) #panel {
+  padding: 0 14px 18px;
+}
+#modal:has(.duo) .pophead {
+  z-index: 3;
+  flex-wrap: nowrap;
+  padding: 10px 4px;
+  background: var(--night);
+}
+#modal:has(.duo) #pop-title {
+  min-width: 0;
+  font-size: 19px;
+  outline-offset: 2px;
+}
+#modal:has(.duo) .pophead .iconbtn {
+  flex: none;
+  background: var(--paper);
+}
+.duo,
+.duo * {
+  min-width: 0;
+}
+.duo {
+  display: grid;
+  gap: 14px;
+  overflow-wrap: anywhere;
+}
+.duo ul,
+.duo ol,
+.duo dl {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.duo p {
+  font-size: 14px;
+}
+.duo .duo-fine,
+.duo .duo-later {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.duo .primary,
+.duo .light {
+  max-width: 100%;
+  padding: 10px 14px;
+  text-align: center;
+}
+.duo .light {
+  min-height: 44px;
+  background: var(--paper);
+}
+.duo .light:hover {
+  background: #eaf1df;
+}
+.duo-back > button,
+.duo-share > button,
+.duo-book {
+  width: 100%;
+}
+
+/* 절취선으로 이어진 티켓 두 장 */
+.duo-ticket {
+  position: relative;
+  border: 1px solid var(--cut);
+  border-radius: 20px;
+  background: var(--paper);
+  box-shadow: 0 4px 0 #e0d3b8;
+}
+.duo-front,
+.duo-back {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 0 14px 16px;
+}
+.duo-back {
+  position: relative;
+  padding-top: 16px;
+  border-top: 2px dashed var(--cut);
+}
+.duo-back::before,
+.duo-back::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: -11px;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--cut);
+  border-radius: 50%;
+  background: var(--night);
+  pointer-events: none;
+}
+.duo-back::before {
+  left: -11px;
+  clip-path: inset(-1px -1px -1px 50%);
+}
+.duo-back::after {
+  right: -11px;
+  clip-path: inset(-1px 50% -1px -1px);
+}
+.duo-art {
+  display: flex;
+  align-items: center;
+  margin: 0 -14px;
+  overflow: hidden;
+  border-bottom: 3px solid var(--gold);
+  border-radius: 19px 19px 0 0;
+  background: #235750;
+}
+.duo-art svg {
+  flex: none;
+  width: 100%;
+  height: auto;
+}
+.duo-art.is-slim {
+  height: 92px;
+}
+.duo-art.is-wide {
+  display: none;
+}
+.duo-lights {
+  filter: drop-shadow(0 0 5px #ffdc8a80);
+}
+.duo-lead:first-child,
+.duo-art.is-wide + .duo-lead {
+  padding-top: 16px;
+}
+.duo-title {
+  margin-bottom: 3px;
+  color: var(--pine);
+  font-size: 22px;
+  font-weight: 850;
+}
+.duo-role {
+  margin: 0;
+  color: var(--pine);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+/* A와 B 팀 */
+.duo-badge {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: var(--pine);
+  color: #fffdf4;
+  font: 800 15px/1 Georgia, serif;
+}
+.duo-badge.is-b {
+  background: var(--coral);
+}
+.duo-team {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px;
+  padding: 11px 6px 11px 11px;
+  border: 1px solid #c9d8c2;
+  border-radius: 14px;
+  background: #f0f5e6;
+}
+.duo-team.is-b {
+  border-color: #ecc9b3;
+  background: #fff1e6;
+}
+.duo-teams {
+  display: grid;
+  gap: 8px;
+}
+.duo-conditions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.duo .duo-conditions {
+  margin-top: 5px;
+}
+.duo-conditions li {
+  max-width: 100%;
+  padding: 1px 8px;
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--pine);
+  font-size: 14px;
+  font-weight: 700;
+}
+.duo-edit {
+  min-width: 60px;
+  min-height: 44px;
+  gap: 4px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.duo-edit .ic {
+  width: 15px;
+}
+.duo-next {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.duo-share {
+  display: grid;
+  gap: 6px;
+}
+.duo-status {
+  color: var(--forest);
+  font-weight: 700;
+}
+.duo-status:empty {
+  display: none;
+}
+.duo #duo-url {
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.duo .duo-sample {
+  min-height: 44px;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.duo-later {
+  display: flex;
+  gap: 7px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.duo-later .ic {
+  width: 16px;
+  color: var(--coral);
+}
+
+/* 조건 입력 */
+.duo-form {
+  display: grid;
+  gap: 14px;
+}
+.duo-gear {
+  margin: 0;
+}
+.duo-gear legend,
+.duo-field label {
+  margin-bottom: 5px;
+  font-size: 14px;
+  font-weight: 750;
+}
+.duo-segments {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 4px;
+  padding: 4px;
+  border-radius: 13px;
+  background: #e9ecdf;
+}
+.duo-segments label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 46px;
+  padding: 4px 6px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.duo-segments input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.duo-segments label:has(:checked) {
+  background: var(--pine);
+  color: #fffdf4;
+}
+.duo-segments label:has(:focus-visible) {
+  outline: 3px solid #cf622f;
+  outline-offset: 2px;
+}
+.duo-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 128px), 1fr));
+  align-items: start;
+  gap: 12px 10px;
+}
+.duo-field {
+  display: grid;
+}
+.duo-field small {
+  margin-top: 3px;
+}
+.duo-input,
+.duo-pick {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.duo-input {
+  gap: 4px;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1px solid #a9b7a4;
+  border-radius: 11px;
+  background: #fff;
+}
+.duo-input input {
+  flex: 1;
+  width: 100%;
+  min-height: 46px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font-size: 16px;
+}
+.duo-input i {
+  flex: none;
+  color: var(--rest);
+  font-style: normal;
+}
+.duo-input:has(:focus-visible) {
+  outline: 3px solid #cf622f;
+  outline-offset: 2px;
+}
+.duo-input:has([aria-invalid='true']) {
+  border-color: var(--coral);
+  background: #fff3ec;
+  box-shadow: inset 0 0 0 1px var(--coral);
+}
+.duo-pick select {
+  height: 48px;
+  border-color: #a9b7a4;
+  border-radius: 11px;
+  background: #fff;
+  font-size: 16px;
+}
+.duo-pick .ic {
+  position: absolute;
+  right: 9px;
+  width: 16px;
+  pointer-events: none;
+}
+.duo .duo-error {
+  position: sticky;
+  z-index: 2;
+  bottom: 8px;
+  padding: 9px 12px;
+  border: 1px solid var(--coral);
+  border-radius: 10px;
+  background: #fff0e8;
+  color: #8f2e13;
+  font-weight: 700;
+}
+/* 읽기 도구가 바뀐 내용을 알리도록 영역은 남긴다. */
+.duo .duo-error:empty {
+  margin-top: -14px;
+  padding: 0;
+  border: 0;
+}
+.duo-actions {
+  display: grid;
+  grid-template-columns: minmax(72px, 1fr) minmax(0, 3fr);
+  gap: 8px;
+}
+
+/* 두 자리 */
+.duo-seats,
+.duo-port {
+  display: grid;
+  gap: 10px;
+  padding: 13px;
+  border: 1px solid #e6c47c;
+  border-radius: 16px;
+  background: #fff6da;
+}
+.duo-port {
+  border-color: #ecc9b3;
+  background: #fff4eb;
+}
+.duo .hint {
+  margin: 0;
+}
+.duo .duo-place {
+  color: var(--pine);
+  font-size: 16px;
+}
+.duo-place span {
+  color: var(--rest);
+  font-size: 13px;
+}
+.duo-numbers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.duo-numbers li {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 0 4px;
+  color: var(--pine);
+  text-align: center;
+}
+.duo-numbers li + li {
+  border-left: 2px dashed var(--cut);
+}
+.duo-numbers li > span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 6px;
+  font-size: 13px;
+  font-weight: 750;
+}
+.duo-numbers strong {
+  font: 900 clamp(48px, 16vw, 68px)/1.05 Georgia, serif;
+  white-space: nowrap;
+}
+.duo-numbers .is-b strong {
+  color: var(--coral);
+}
+.duo-numbers small {
+  margin-left: 3px;
+  color: inherit;
+  font: 800 16px/1 -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+}
+.duo .duo-ask {
+  color: var(--coral);
+  font-size: 18px;
+  font-weight: 800;
+}
+.duo-verdicts {
+  display: grid;
+  gap: 8px;
+}
+.duo-verdicts li {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 14px;
+}
+.duo-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 6px;
+  border-radius: 7px;
+  background: #eeede2;
+  font-size: 12px;
+  font-weight: 750;
+}
+.duo-tag.pass {
+  background: #dcedcf;
+}
+.duo-tag.block {
+  background: #f9e2da;
+}
+.duo-tag.check {
+  background: #ffedc0;
+}
+.duo-tag .ic {
+  width: 13px;
+  height: 13px;
+}
+
+/* 주간 변화와 근거 */
+.duo-weekly {
+  display: grid;
+  gap: 7px;
+}
+.duo .duo-score {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  color: var(--pine);
+}
+.duo-score small {
+  display: block;
+}
+.duo-score b {
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 1.15;
+}
+.duo-score i {
+  font-size: 22px;
+  font-style: normal;
+}
+.duo .duo-camps {
+  color: var(--pine);
+  font-size: 15px;
+  font-weight: 700;
+}
+.duo-more {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+}
+.duo-more > :not(summary) {
+  margin: 0 12px 12px;
+}
+.duo .duo-more > ul {
+  margin: 0 12px 12px;
+}
+.duo-more > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  list-style: none;
+}
+.duo-more > summary::-webkit-details-marker {
+  display: none;
+}
+.duo-more[open] > summary > .ic {
+  transform: rotate(180deg);
+}
+.duo-group[data-state='pair'] > summary {
+  background: #e5efda;
+}
+.duo-group[data-state='both'] > summary {
+  background: #fff6da;
+}
+.duo-rules {
+  display: grid;
+  gap: 8px;
+}
+.duo-model,
+.duo-camp {
+  display: grid;
+  gap: 6px;
+  padding: 12px 0;
+  border-top: 1px dashed #ccd4c5;
+}
+.duo-model dl {
+  display: grid;
+  gap: 2px;
+  font-size: 14px;
+}
+.duo-model dl > div {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr);
+  gap: 8px;
+}
+.duo-model dt {
+  color: var(--rest);
+}
+.duo-model > a,
+.duo-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.duo-model > a {
+  justify-self: start;
+}
+.duo-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+.duo .duo-pick-text {
+  color: var(--forest);
+  font-size: 16px;
+  font-weight: 800;
+}
+.duo-live {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 0 4px;
+}
+.duo .duo-live p {
+  font-size: 13px;
+}
+
+@media (max-width: 359px) {
+  #modal:has(.duo) #panel {
+    padding-inline: 8px;
+  }
+  .duo-front,
+  .duo-back {
+    padding-inline: 11px;
+  }
+  .duo-art {
+    margin-inline: -11px;
+  }
+  .duo-title {
+    font-size: 20px;
+  }
+  .duo-segments label > .ic {
+    display: none;
+  }
+  .duo-segments label:has(:checked) > .ic {
+    display: block;
+  }
+}
+
+/* 넓은 화면에서는 세로 절취선으로 펼친다. */
+@media (min-width: 760px) {
+  #modal:has(.duo) {
+    width: min(960px, 94vw);
+  }
+  #modal:has(.duo) #panel {
+    padding: 0 24px 24px;
+  }
+  #modal:has(.duo) .pophead {
+    padding-block: 14px;
+  }
+  #modal:has(.duo) #pop-title {
+    font-size: 23px;
+  }
+  .duo-ticket {
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  }
+  .duo-front,
+  .duo-back {
+    gap: 15px;
+    padding: 0 24px 24px;
+  }
+  .duo-back {
+    padding-top: 24px;
+    border-top: 0;
+    border-left: 2px dashed var(--cut);
+  }
+  .duo-back::before {
+    clip-path: inset(50% -1px -1px -1px);
+  }
+  .duo-back::after {
+    top: auto;
+    right: auto;
+    bottom: -11px;
+    left: -11px;
+    clip-path: inset(-1px -1px 50% -1px);
+  }
+  .duo-art {
+    margin-inline: -24px;
+    border-radius: 19px 0 0;
+  }
+  .duo-art.is-wide {
+    display: flex;
+  }
+  .duo-art.is-slim {
+    height: 112px;
+  }
+  .duo-art.is-wide + .duo-lead {
+    padding-top: 0;
+  }
+  .duo-title {
+    font-size: 27px;
+  }
+  .duo-camp .duo-verdicts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .duo * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+@media (forced-colors: active) {
+  .duo-segments label:has(:checked) {
+    outline: 2px solid Highlight;
+  }
+  .duo-badge,
+  .duo-tag,
+  .top nav .duo-open {
+    border: 1px solid ButtonText;
+  }
+}
