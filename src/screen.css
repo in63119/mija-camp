@@ -1097,6 +1097,22 @@ textarea {
 .edit {
   max-width: 44%;
 }
+/* 바꾸기 안내와 현재 조건을 기존 버튼 높이 안에 두 줄로 둔다. */
+.top .edit {
+  padding-block: 4px;
+}
+.edit-text {
+  display: grid;
+  min-width: 0;
+  line-height: 1.25;
+  text-align: left;
+}
+.edit-text small {
+  color: #8c3b1b;
+  font-size: 11px;
+  font-weight: 750;
+  white-space: nowrap;
+}
 /* 이름이 길어도 체중이나 마릿수는 남긴다. */
 .edit b.named {
   display: flex;

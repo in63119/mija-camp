@@ -40,7 +40,7 @@ export function exampleAnswer({ answers, camps, weeks }) {
   }
 }
 
-function describe(profile) {
+export function describe(profile) {
   const { weights: kg, gear, vehicle, height, length } = profile
   const each = namesOf(profile).map((name, i) => (name ? `${name} ${kg[i]}` : kg[i]))
   const dogs =

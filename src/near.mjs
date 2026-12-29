@@ -145,7 +145,7 @@ export function nearCard(data, profile) {
     <summary id="near-title"><span class="near-head"><b>부산항이 만석이라면?</b> 울산 황방산</span> <span class="near-fit">${fit}</span></summary>
     <div class="near-body">
       <ol class="near-route">
-        <li><b>부산항 7번에서 출발</b><p>${carried(profile)} 조건을 그대로 가져가요.</p></li>
+        <li><b>부산항 7번에서 출발</b><p>${carried(profile)} 조건을 그대로 가져가요.</p>${button('soldout-open', `부산에 남은 후보 먼저 보기 ${ico('arrow')}`, 'light')}</li>
         <li>${record(state, data)}</li>
         <li class="near-stop">
           <div id="near-result" tabindex="-1"><b>${esc(camp.name)}</b>

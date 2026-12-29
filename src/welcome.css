@@ -635,6 +635,325 @@ main:has(.port) {
   }
 }
 
+/* 첫 화면의 목적 한 줄. 좁은 화면에서는 출처를 읽기 도구에만 남기고 높이를 지킨다. */
+.stagehead:has(.purpose) > div,
+.stagehead:has(.purpose) .eyebrow {
+  min-width: 0;
+}
+.stagehead:has(.purpose) h1 {
+  flex: none;
+}
+.stagehead .purpose,
+.stagehead .purpose-source {
+  opacity: 1;
+}
+.stagehead .purpose {
+  color: #8c3b1b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  letter-spacing: -0.05em;
+}
+@media (max-width: 850px) {
+  .stagehead .purpose-source {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(100%);
+  }
+}
+
+/* 답변 읽기 요약과 만석 가정 */
+.soldout-wrap {
+  grid-column: 1/-1;
+  min-width: 0;
+  padding: 20px 24px 24px;
+  background: #fff9e8;
+  border-top: 1px solid var(--line);
+}
+.soldout-wrap ul,
+.soldout-wrap ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.soldout-wrap i {
+  font-style: normal;
+}
+.soldout-lead {
+  font-size: 14px;
+  font-weight: 700;
+}
+.soldout-flow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 10px 0 16px !important;
+}
+.soldout-flow li {
+  padding: 8px 10px;
+  border-left: 3px solid #d9b77f;
+}
+.soldout-flow li:last-child {
+  border-color: #74ab52;
+}
+.soldout-flow small,
+.soldout-score small {
+  display: block;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.soldout-flow b {
+  font: 900 28px/1.15 Georgia;
+}
+.soldout-flow b i,
+.soldout-score b i {
+  margin-left: 2px;
+  font-size: 14px;
+}
+.soldout {
+  border: 2px dashed #cf9a63;
+  border-radius: 16px;
+  background: #fffef8;
+  scroll-margin-top: 8px;
+}
+.soldout > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 64px;
+  padding: 12px 14px;
+  list-style: none;
+}
+.soldout > summary::-webkit-details-marker {
+  display: none;
+}
+.soldout > summary > span:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.soldout > summary > span > b {
+  font-size: 17px;
+}
+.soldout > summary small {
+  display: block;
+  font-size: 12px;
+}
+.soldout[open] > summary > .ic {
+  transform: rotate(180deg);
+}
+.soldout-peek {
+  flex: none;
+  font-size: 14px;
+  font-weight: 700;
+}
+.soldout-peek b {
+  color: var(--terra);
+}
+#soldout-body {
+  display: grid;
+  gap: 14px;
+  padding: 4px 14px 16px;
+}
+#soldout-body > *,
+.soldout-detail > * {
+  min-width: 0;
+}
+.soldout-choice {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: #eef1e8;
+}
+.soldout-choice button {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px;
+  border-radius: 9px;
+  font-size: 14px;
+}
+.soldout-choice [aria-pressed='true'] {
+  color: #fffdf4;
+  background: var(--pine);
+}
+#soldout-result {
+  padding: 14px;
+  border-radius: 12px;
+  background: #edf5dd;
+}
+#soldout-result.is-example {
+  background: #fff1cb;
+}
+#soldout-result:focus-visible {
+  outline: 3px solid #cf622f;
+  outline-offset: 2px;
+}
+.soldout-mode {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 20px;
+  color: #fffdf4;
+  background: var(--pine);
+  font-size: 12px;
+  font-weight: 700;
+}
+.soldout-score {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: 8px;
+  margin-top: 10px;
+}
+.soldout-score p {
+  text-align: center;
+}
+.soldout-score b {
+  color: var(--pine);
+  font: 900 46px/1.1 Georgia;
+}
+.soldout-score .is-zero b {
+  color: var(--terra);
+}
+.soldout-score > .ic {
+  margin-bottom: 15px;
+}
+.soldout-try {
+  display: grid;
+  gap: 8px;
+}
+.soldout-try p {
+  font-size: 14px;
+  font-weight: 700;
+}
+.soldout-try p small {
+  font-weight: 500;
+}
+.soldout .light {
+  max-width: 100%;
+  width: fit-content;
+}
+.soldout-detail {
+  display: grid;
+  gap: 12px;
+}
+.soldout-detail h3 {
+  font-size: 17px;
+}
+.soldout-detail p,
+.soldout-note {
+  font-size: 14px;
+}
+.soldout-cells {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 4px;
+}
+.soldout-cells i {
+  height: 14px;
+  border-radius: 4px;
+}
+.soldout-tally {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 14px;
+  font-size: 13px;
+}
+.soldout-tally li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.soldout-tally i {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+}
+.soldout i.is-pass {
+  background: #4f9361;
+}
+.soldout i.is-check {
+  background: #e3a92f;
+}
+.soldout i.is-block {
+  background: #c97a60;
+}
+.soldout i.is-only {
+  background: #9aa89f;
+}
+.soldout i.is-silent {
+  border: 1px solid #9aa89f;
+}
+.soldout-spots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 8px;
+}
+.soldout-spots li,
+.soldout-near,
+.soldout-shift li {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fffdf4;
+}
+.soldout-spots small,
+.soldout-near small {
+  display: block;
+  margin-top: 4px;
+}
+.soldout-spots .light,
+.soldout-near .light {
+  margin-top: 10px;
+}
+.soldout-shift ul {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+.soldout-shift div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 14px;
+}
+.soldout-seats {
+  color: var(--pine);
+  font-size: 22px !important;
+  font-weight: 800;
+}
+@media (max-width: 550px) {
+  .soldout-wrap {
+    padding: 16px 12px 18px;
+  }
+  .soldout-flow {
+    gap: 4px;
+  }
+  .soldout-flow li {
+    padding: 6px;
+  }
+  .soldout-flow small {
+    font-size: 11px;
+  }
+  .soldout > summary {
+    gap: 6px;
+    padding: 10px;
+  }
+  .soldout > summary > span > b {
+    font-size: 15px;
+  }
+  .soldout-peek {
+    font-size: 13px;
+  }
+  #soldout-body {
+    padding-inline: 10px;
+  }
+}
+
 /* Avoid moving either hit area between pointer down and up. */
 .return-eight:active {
   transform: none;
@@ -702,8 +1021,11 @@ main:has(.port) {
     height: 33px;
   }
   body:has(.port) .edit {
-    padding: 6px;
+    padding: 4px 6px;
     font-size: 12px;
+  }
+  body:has(.port) .edit > .ic:first-child {
+    display: none;
   }
   body:has(.port) .top {
     gap: 4px;

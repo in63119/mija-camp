@@ -134,12 +134,19 @@ function nav(profile, total) {
     profile.weights.length === 1 && profile.weights[0]
       ? esc(profile.weights[0]) + 'kg'
       : profile.weights.length + '마리'
-  const who = namesOf(profile).some(Boolean)
-    ? `<b class="named"><span>${esc(dogName(profile))}</span> · ${kg}</b>`
-    : `<b>${profile.weights.length === 1 ? '미자' : '동반견'} · ${kg}</b>`
+  const hasName = namesOf(profile).some(Boolean)
+  const dogs = hasName ? dogName(profile) : profile.weights.length === 1 ? '미자' : '동반견'
+  const invite = hasName ? '조건 바꾸기' : '우리 개로 바꾸기'
+  const who = `<span class="edit-text"><small>${invite}</small>${
+    hasName ? `<b class="named"><span>${esc(dogs)}</span> · ${kg}</b>` : `<b>${dogs} · ${kg}</b>`
+  }</span>`
+  const size =
+    profile.weights.length === 1 && profile.weights[0]
+      ? profile.weights[0] + 'kg'
+      : profile.weights.length + '마리'
   return `<header>${button('skip', '자리 판정으로 건너뛰기', 'skip')}<div class="top"><a class="brand" href="#top" data-top title="브린들 퍼그 미자와 캠핑 가는 날"><svg viewBox="0 0 129 96" aria-hidden="true">${dog}</svg>미자는 <b>7</b>번까지</a>
  <nav>${button('home', '자리 찾기', 'current')}${button('directory', `캠핑장 ${total}곳`)}${button('notes', '발견 노트')}</nav>
- ${button('profile', ico('dog') + who + ico('edit'), 'edit', '반려견과 장비 조건 바꾸기')}</div></header>`
+ ${button('profile', ico('dog') + who + ico('edit'), 'edit', `${invite} ${dogs} · ${size}. 반려견과 장비 조건 바꾸기`)}</div></header>`
 }
 function side(data, view, profile, story = summarize(data)) {
   const { slug, week, model, options, focus, slugs } = view
@@ -256,8 +263,18 @@ export function presentation(c, profile, pitch, ev, who = dogName(profile)) {
   }
   return { gear, detail: detail.map((text) => named(text, who)), compare }
 }
-// news: arrival.mjs가 만든 요약. 순환 import를 피하려고 문자열로 받는다.
-function workspace(data, view, profile, pitch, interactive = true, news = '', brief = '', near = false) {
+// news, after: arrival.mjs의 요약과 availability.mjs의 만석 비교. 순환 import를 피하려고 문자열로 받는다.
+function workspace(
+  data,
+  view,
+  profile,
+  pitch,
+  interactive = true,
+  news = '',
+  brief = '',
+  near = false,
+  after = '',
+) {
   const story = summarize(data)
   const left = `<div id="left">${side(data, view, profile, story)}</div>`
   const right = (content) => `<div tabindex="-1" id="right">${content}</div>`
@@ -329,8 +346,13 @@ function workspace(data, view, profile, pitch, interactive = true, news = '', br
   const context = port
     ? esc(modelName(view.model)) + ' 답변 ' + c.rank + '번째 · GenRank.com'
     : esc(c.label || '장소 확인 필요') + ' · ' + c.rank + '번째 장소'
+  // 첫 화면의 높이를 늘리지 않도록 목적을 출처와 같은 줄에 둔다.
+  const lead =
+    compare && pitch === 8
+      ? `<span class="purpose">우리 개와 함께 갈 캠핑 자리를 찾아요</span> <span class="purpose-source">${context}</span>`
+      : context
   const scene = `<section class="stage${port ? ' port' : ''}">
- <div class="stagehead"><div><div class="eyebrow">${ico('pin')} ${context}</div><h1>${esc(c.name)}</h1></div>
+ <div class="stagehead"><div><div class="eyebrow">${ico('pin')} ${lead}</div><h1>${esc(c.name)}</h1></div>
  ${c.key ? button('share', ico('share') + ' 카드 공유', 'card-open') : ''}</div>
  <div class="scene" data-locale="${c.key || '00'}">
  ${named(art(gear, selected?.n, state, c.key), who, esc)}
@@ -347,13 +369,13 @@ function workspace(data, view, profile, pitch, interactive = true, news = '', br
  ${c.key ? facts(c) : publisher({ slug }, week)}`
   if (!port) return left + right(scene + news + entry + more + '</section>')
   if (!compare)
-    return right(scene + news + entry + '</section>') + left + `<div class="stage details">${more}</div>`
+    return right(scene + news + entry + after + '</section>') + left + `<div class="stage details">${more}</div>`
   if (pitch === 8)
     return right(scene + news + '</section>') + left + `<div class="stage details">${entry}${more}</div>`
   const booking = `<div class="booking"><span>NOL에서 오토 A7을 찾으세요.</span>${link('NOL에서 날짜 확인', c.links[2][1])}</div>`
   const pair = comparisonPair(story, data.weeks, view.row)
   const discovery = pair ? reveal(pair, c, booking + opener, who, news) : booking + news + entry
-  return right(scene + discovery + '</section>') + left + `<div class="stage details">${more}</div>`
+  return right(scene + discovery + after + '</section>') + left + `<div class="stage details">${more}</div>`
 }
 
 export const shortWeek = (week) => week.slice(5).replace('-', '.')
