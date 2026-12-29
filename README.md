@@ -1,6 +1,6 @@
 # 미자는 7번까지
 
-**반려견과 캠핑을 예약하기 직전, AI가 추천한 곳에서 우리 개와 장비가 함께 들어갈 자리 번호를 찾습니다.** [8번에서 시작하기](https://dubu-camp-play.vercel.app/) · [30초 영상](https://www.youtube.com/watch?v=0W9gfoJiYU8)
+**반려견과 캠핑을 예약하기 직전, AI가 추천한 곳에서 우리 개와 장비가 함께 들어갈 자리 번호를 찾습니다.** [8번에서 시작하기](https://dubu-camp-play.vercel.app/) · [18초 세로 시연](demo/harbor.mp4) · [기존 30초 영상](https://www.youtube.com/watch?v=0W9gfoJiYU8)
 
 ## GenRank.com API를 어디서 쓰나요?
 
@@ -38,7 +38,17 @@ out=$(mktemp -d) && MIJA_FULL_REFRESH=1 node src/publish-live.mjs "$out/latest.j
 
 [부산 질문의 GPT 답변](https://www.genrank.com/ko-kr/q/places-campsites--busan#model-answers)에서 추출한 첫 장소는 영도마리노, 둘째는 부산항입니다. 2026년 12월 27일 주 기준입니다. [부산항 공지](https://www.busanpa.com/board/view.bpa?boardId=BBS_0000092&dataSid=33881&menuCd=DOM_000000506001002000)에 따르면 캠핑카는 오토 1~16번, 반려견은 1~7번과 17·18번에 갈 수 있습니다. **둘이 함께 갈 마지막 자리는 7번입니다.**
 
-<img src="demo/first.png" width="268" alt="부산항 8번에서 멈춘 미자와 7번 이동 버튼"> <img src="demo/decision.png" width="268" alt="부산항 한 곳을 빼면 달라지는 답변과 울산 대안"> <img src="demo/shift.png" width="268" alt="100g 차이로 첫 후보가 바뀌는 한 답변과 운영 규정">
+### 불이 켜진 텐트 20개는 몇 곳일까요?
+
+첫 화면의 **부산항 빼보기**를 누르면 8번을 지키던 미자 뒤로 해가 집니다. 불빛 하나는 우리 개와 장비로 갈 후보가 있는 답변 한 건입니다. 기본 조건에서 불이 꺼지는 20건을 [답변별 판정](src/port-rows.mjs)으로 따라가면 부산항 한 곳만 남습니다. **다시 켜기**를 눌러 같은 답변을 복원할 수 있습니다.
+
+<img src="demo/first.png" width="263" alt="미자 11kg과 캠핑카로 후보가 있는 답변 20건"> <img src="demo/night.png" width="263" alt="부산항을 빼자 텐트 20개가 꺼지고 다른 후보가 있는 답변은 0건"> <img src="demo/seat.png" width="263" alt="7번만 마감됐을 때는 1번부터 6번까지 다른 자리가 있어 20건 유지">
+
+[모바일 시연](demo/harbor.mp4) · [PC 첫 화면](demo/desktop.png) · [7번 도착](demo/arrive.png) · [부산항 전체 제외](demo/decision.png) · [100g 차이](demo/shift.png)
+
+7번의 [공유 엽서](demo/postcard.png)에는 부산항 전체를 뺀 답변 수와 A7만 마감됐을 때의 대안이 함께 찍힙니다. 이름과 체중은 각각 직접 선택한 경우에만 표시합니다.
+
+세로 시연과 위 화면은 이 버전을 Chrome에서 구동해 기록했습니다. 휴대폰 화면 크기는 390×844입니다. 상단의 유튜브 영상은 이전 공개판으로 촬영했습니다.
 
 ### 추천이 늘어도 갈 곳이 늘지 않았습니다
 
@@ -56,3 +66,8 @@ out=$(mktemp -d) && MIJA_FULL_REFRESH=1 node src/publish-live.mjs "$out/latest.j
 수집이 늦거나 실패하면 [마지막 정상 자료와 시점](src/live-client.mjs)을 표시하고 ‘다시 확인’을 제공합니다. 응답 없음·장소 미추출·시설 미확인·규정 제한을 구분합니다. `npm test`와 `npm run build && npm run qa`로 로컬에서 확인할 수 있습니다.
 
 출처 GenRank.com · [시설별 출처와 확인일](BUSAN-SOURCES.md) · [다른 지역](NEAR-SOURCES.md) · [운영·검증 방법과 제작 도구](GUIDE.md) · [API 문서](https://www.genrank.com/data/api)
+
+
+### 조회가 늦거나 끊기면
+
+공개 자료를 확인하는 동안에도 저장해 둔 답변으로 8번에서 7번을 비교할 수 있습니다. [응답 지연](demo/slow.png)과 [조회 실패 후 다시 확인](demo/retry.png)은 Chrome에서 응답을 보류한 뒤 HTTP 503을 돌려준 모의 화면입니다. [브라우저 검사](test/live-browser.mjs)에서는 새 측정 주, 빈 답변, 잘못된 자료와 재시도를 따로 확인합니다.
