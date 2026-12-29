@@ -136,7 +136,7 @@ function pendingList(pending) {
     }
     ${
       unknown.length
-        ? `<p><b>수칙을 확인하지 못한 추출 항목 ${unknown.length}개</b>${unknown
+        ? `<p><b>수칙을 확인하지 못한 추출 항목 ${unknown.length}개</b> ${unknown
             .slice(0, 3)
             .map(({ place }) => esc(place.name))
             .join(', ')}${unknown.length > 3 ? ' 등' : ''}. 시설이 아닌 이름도 섞여 있을 수 있어요. 캠핑장이라면 운영사에 먼저 문의하세요.</p>`

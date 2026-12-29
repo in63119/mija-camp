@@ -33,7 +33,7 @@ export async function nextFeed({ key, seed, previous = null, collect, now = () =
     // 수집 중 일요일이 될 수 있으므로 완료 시점의 주로 판단한다.
     at = now()
     const current = kstSunday(at)
-    if (next.weeks[0] > current || leaks(next)) throw new Error('invalid result')
+    if (next.weeks[0] > current || Date.parse(next.captured) > at.getTime() || leaks(next)) throw new Error('invalid result')
     if (isBehind(next, kept)) state = 'pending'
     else {
       state = next.weeks[0] === current ? 'ok' : 'pending'

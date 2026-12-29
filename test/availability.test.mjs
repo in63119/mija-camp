@@ -4,8 +4,9 @@ import raw from '../data/answers.json' with { type: 'json' }
 import camps from '../data/camps.json' with { type: 'json' }
 import { availability, firstShifts, soldoutBody, soldoutCard, withoutPort } from '../src/availability.mjs'
 import { busan } from '../src/evidence.mjs'
+import { parseSnapshot, pinsOf } from '../src/live-feed.mjs'
 import { personal } from '../src/personal.mjs'
-import { create, nav, workspace } from '../src/view.mjs'
+import { create, homeRoute, nav, workspace } from '../src/view.mjs'
 
 const profile = (gear, ...weights) => ({ weights, gear, height: '', length: '', vehicle: 'unknown' })
 const camper = profile('camper', '11')
@@ -140,6 +141,16 @@ test('실제 원장: 수칙을 대조하지 않은 이름은 시설이 아니라
   const html = plain(soldoutBody(real(), camper).html)
   assert.match(html, /수칙을 확인하지 못한 추출 항목 15개/)
   assert.doesNotMatch(html, /미검증 \d+곳/)
+  // plain은 태그를 공백으로 바꾸므로 붙어 보이는지는 원래 HTML로 본다.
+  assert.match(soldoutBody(real(), camper).html, /추출 항목 15개<\/b> \S/)
+})
+
+test('실제 원장: 장소 ID가 대문자로 와도 후보 답변 20건을 지킨다', () => {
+  const upper = structuredClone(raw)
+  for (const { places } of upper.answers) for (const place of places) place.id = place.id.toUpperCase()
+  const parsed = parseSnapshot(upper, pinsOf(raw.answers))
+  assert.deepEqual(parsed, parseSnapshot(raw, pinsOf(raw.answers)))
+  assert.equal(availability({ ...parsed, camps }, camper).total, 20)
 })
 
 test('만석 가정의 전후 답변 수가 읽기 요약보다 먼저 나온다', () => {
@@ -240,4 +251,35 @@ test('첫 화면은 목적과 개인화 진입을 보이고 만석 비교는 7�
       /<i id="news"><\/i>\s*<i id="after"><\/i>/,
     )
   assert.match(plain(nav(camper, 32)), /우리 개로 바꾸기 미자 · 11kg/)
+})
+
+test('4주 동안 부산항이 없으면 대신 열린 홈에만 목적을 보인다', () => {
+  const purpose = /우리 개와 함께 갈 캠핑 자리를 찾아요/
+  const port = camps.find(({ key }) => key === '01').id
+  const show = (data, route) => plain(workspace(data, create(data, route), camper, null))
+  const built = real()
+  for (const row of built.answers) if (row.slug === busan) row.places = row.places.filter(({ id }) => id !== port)
+  const live = { ...parseSnapshot(built, pinsOf(built.answers)), camps }
+  for (const data of [built, live]) {
+    const home = homeRoute(data)
+    assert.equal(home.id, null)
+    const view = create(data, home)
+    assert.ok(view.focus && view.focus.id !== port)
+    assert.match(show(data, home), purpose)
+    // 같은 질문의 다른 답변과 다른 질문은 그대로다.
+    const others = data.answers.filter(
+      (r) => r.places.length && !(r.slug === busan && r.week === home.week && r.model === home.model),
+    )
+    for (const row of [others.find((r) => r.slug === busan), others.find((r) => r.slug !== busan)])
+      assert.doesNotMatch(show(data, { ...row, id: row.places[0].id }), purpose)
+  }
+  // 부산항이 나온 자료에서는 다른 장소를 열어도 목적을 붙이지 않는다.
+  const data = real()
+  const row = data.answers.find((r) => r.slug === busan && r.places[0] && r.places[0].id !== port)
+  assert.doesNotMatch(show(data, { ...row, id: row.places[0].id }), purpose)
+  // 장소가 하나도 없으면 빈 답변 안내를 유지한다.
+  for (const r of built.answers) if (r.slug === busan) r.places = []
+  const empty = show(built, homeRoute(built))
+  assert.match(empty, /이 답변에서 확인할 수 있는 장소가 없어요/)
+  assert.doesNotMatch(empty, purpose)
 })

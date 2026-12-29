@@ -101,6 +101,35 @@ test('C7 실패, 일부 유실, 형식 오류는 상태만 바꾸고 원문을 �
   })
 })
 
+test('C7 수집 시각보다 1ms라도 늦은 측정을 거부한다', () => {
+  const next = snapshot()
+  next.answers[0].at = '2026-12-20T06:00:00.000Z' // captured와 같다
+  assert.doesNotThrow(() => parseSnapshot(next, pins))
+  next.answers[0].at = '2026-12-20T06:00:00.001Z'
+  assert.throws(() => parseSnapshot(next, pins), { message: 'invalid feed' })
+  assert.throws(() => parseFeed(feedOf(next, '2026-12-20T07:00:00.000Z'), pins), { message: 'invalid feed' })
+})
+
+test('C7 실제 원장에 같은 주의 미래 측정이 섞이면 기존 자료를 지킨다', async () => {
+  const publish = (next) =>
+    run({ seed: raw, previous: null, now: () => new Date('2026-12-29T02:00:00Z'), collect: async () => next })
+  assert.equal((await publish(structuredClone(raw))).state, 'ok')
+  const next = structuredClone(raw)
+  next.answers[0].at = '2027-01-02T14:59:00Z'
+  const feed = await publish(next)
+  assert.equal(feed.state, 'failed')
+  assert.deepEqual(contentOf(feed), parseSnapshot(raw, pinsOf(raw.answers)))
+})
+
+test('C7 확인 시각보다 1ms라도 늦은 수집은 기존 자료를 두고 failed로 발행한다', async () => {
+  const collectAt = (captured) => run({ collect: async () => snapshot('2026-12-27', captured) })
+  assert.equal((await collectAt('2026-12-27T08:00:00.000Z')).state, 'ok')
+  const feed = await collectAt('2026-12-27T08:00:00.001Z')
+  assert.equal(feed.state, 'failed')
+  assert.equal(feed.checked, '2026-12-27T08:00:00.000Z')
+  assert.deepEqual(contentOf(feed), contentOf(published))
+})
+
 test('C7 손상된 이전 공개 자료를 내장본으로 덮지 않는다', async () => {
   await assert.rejects(run({ previous: { version: 1 }, collect: () => assert.fail('요청하면 안 된다') }))
 })

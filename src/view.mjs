@@ -135,6 +135,12 @@ export function homeRoute({ answers, camps, weeks }) {
     mentions[0] || local.find((a) => a.places.length) || local[0]
   return { slug: busan, model: row.model, week: row.week, id: mentions.length ? port.id : null }
 }
+// 4주 동안 부산항이 나오지 않아 홈이 첫 장소로 대신 열린 화면인지.
+function isFallbackHome(data, { slug, week, model, options, focus }) {
+  if (slug !== busan || focus !== options[0]) return false
+  const home = homeRoute(data)
+  return home.id === null && home.week === week && home.model === model
+}
 function gearSwitch(profile) {
   return `<div class="gears" role="group" aria-label="장비">${['camper', 'tent'].map((x) => button('gear:' + x, ico(x) + (x === 'camper' ? (profile.vehicle === 'caravan' ? '카라반' : '캠핑카') : '텐트'), '', '', 'aria-pressed="' + (x === profile.gear) + '"')).join('')}</div>`
 }
@@ -358,7 +364,7 @@ function workspace(
     : esc(c.label || '장소 확인 필요') + ' · ' + c.rank + '번째 장소'
   // 저장한 조건으로 돌아와도 부산항 8번은 첫 화면이므로 장비나 체중과 상관없이 목적을 적는다.
   // 첫 화면의 높이를 늘리지 않도록 목적을 출처와 같은 줄에 둔다. 좁은 화면의 출처는 그림 위에 겹친다.
-  const landing = port && pitch === 8
+  const landing = port ? pitch === 8 : isFallbackHome(data, view)
   const lead =
     landing
       ?`<span class="purpose">우리 개와 함께 갈 캠핑 자리를 찾아요</span> <span class="purpose-source">${context}</span>`

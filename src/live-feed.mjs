@@ -47,10 +47,10 @@ function parsePlace(place) {
   check(isObject(place))
   const { id, name, rank } = place
   check(isUuid(id) && isText(name, 300) && Number.isSafeInteger(rank) && rank > 0)
-  return { id, name, rank }
+  return { id: id.toLowerCase(), name, rank } // 시설 원장과 같은 소문자로 맞춘다
 }
 
-function parseAnswer(row, pins, weeks) {
+function parseAnswer(row, pins, weeks, captured) {
   check(isObject(row))
   const { slug, week, questionId, regionId, method, model, at, status, places, citations } = row
   const pin = pins.get(slug)
@@ -59,12 +59,13 @@ function parseAnswer(row, pins, weeks) {
   check(typeof method === 'string' && /^\d+(?:\.\d+)*$/.test(method))
   // 수집기와 같은 계약이다. 앞뒤 공백을 고쳐 받지 않는다.
   check(weeks.includes(week) && isText(model, 120) && model === model.trim())
-  check(kstSunday(new Date(time(at))) === week)
+  const measured = time(at)
+  check(measured <= captured && kstSunday(new Date(measured)) === week) // 수집보다 늦은 측정은 없다
   check(status === 'ok' || status === 'empty')
   check(Array.isArray(places) && places.length <= 100 && (status === 'ok' || !places.length))
   check(Array.isArray(citations) && citations.length <= 500 && citations.every((c) => typeof c === 'string'))
   const list = places.map(parsePlace)
-  check(new Set(list.map((p) => p.id.toLowerCase())).size === list.length)
+  check(new Set(list.map((p) => p.id)).size === list.length)
   check(list.every((p, i) => i === 0 || list[i - 1].rank < p.rank))
   return {
     slug, week, questionId, regionId, method, model, at, status,
@@ -85,9 +86,9 @@ export function parseSnapshot(value, pins) {
     return day
   })
   check(days.every((day, i) => i === 0 || days[i - 1] - day === WEEK))
-  time(captured)
+  const collected = time(captured)
   check(Array.isArray(answers) && answers.length === weeks.length * QUESTIONS * MODELS)
-  const rows = answers.map((row) => parseAnswer(row, pins, weeks))
+  const rows = answers.map((row) => parseAnswer(row, pins, weeks, collected))
   const groups = new Map()
   for (const { slug, week, model, method } of rows) {
     const key = slug + ' ' + week
