@@ -32,7 +32,7 @@ function nightSwitch({ rows, total, answered }, weeks) {
     after
       ? `${lost}건은 부산항 한 곳만 후보였고, ${after}건은 다른 후보가 남아요.`
       : `${lost}건${lost > 1 ? ' 모두' : '은'} 부산항 한 곳만 후보였어요.`,
-    asks && `미확인 ${asks}건은 별도 문의가 필요해요.`,
+    asks && `전체 답변 ${answered}건 중 ${asks}건은 직접 문의가 필요해요.`,
     missing.length && `${missing.join(', ')}.`,
   ]
   const swap = (lit, out) => `<span class="when-lit">${lit}</span> <span class="when-out">${out}</span>`

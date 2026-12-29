@@ -121,7 +121,7 @@ function harborTitle({ state, whole, after }, opened) {
 function harborNote({ state, whole, removed, after }, opened) {
   const { rows, total, seats, tally } = state
   const asks = opened && removed ? tally.check : rows.filter((entry) => entry.state === 'unknown').length
-  const ask = asks ? `${asks}건은 직접 문의가 필요해요.` : ''
+  const ask = asks ? `전체 답변 ${state.answered}건 중 ${asks}건은 직접 문의가 필요해요.` : ''
   const lines = []
   if (!readableOf(state)) lines.push('비교를 보류했어요.')
   else if (!total) lines.push(ask || '부산항을 빼도 달라지지 않아요.')
@@ -131,7 +131,7 @@ function harborNote({ state, whole, removed, after }, opened) {
     if (!whole) lines.push('부산항에 다른 후보 자리가 없어요.')
     if (!after) lines.push('후보가 모두 부산항뿐이었어요.', ask)
     else if (after < total) lines.push(`${total - after}건은 부산항이 유일한 후보였어요.`)
-    else lines.push('모든 답변에 다른 후보가 남아요.')
+    else lines.push(`후보가 있던 ${total}건 모두 다른 후보가 남아요.`)
   }
   const missing = [
     tally.silent && `답변 없음 ${tally.silent}건`,
@@ -192,7 +192,7 @@ function punches(state, removePort) {
   ].filter(Boolean)
   return `<div class="punches"><b>${lead}</b><div aria-hidden="true">${marks}</div>
     <small>부산 측정 ${rows.length}건 · ${legend.join(' · ')}</small>
-    ${!state.after && removePort && state.tally.check ? `<small class="punch-check">미확인 항목이 있는 ${state.tally.check}건은 직접 문의가 필요해요.</small>` : ''}</div>`
+    ${!state.after && removePort && state.tally.check ? `<small class="punch-check">전체 답변 ${answered}건 중 미확인 항목이 있는 ${state.tally.check}건은 직접 문의가 필요해요.</small>` : ''}</div>`
 }
 
 function breakdown(state) {
@@ -349,7 +349,7 @@ export function soldoutBody(data, profile, { scope = 'port', kg = null } = {}) {
   const html = `<div class="soldout-choice" role="group" aria-label="마감 가정">${pick('soldout-scope:seat', 'A7만 마감', !whole)}${pick('soldout-scope:port', '부산항 전체 제외', whole)}</div>
     <div id="soldout-result" tabindex="-1" class="${example ? 'is-example' : ''}">
       <p><span class="soldout-mode">${example ? '예시' : '내 조건'}</span> <b>${esc(condition)}</b></p>
-      <div class="soldout-score"><p><small>지금 후보가 있는 답변</small><b>${total}<i>건</i></b></p>${ico('arrow')}<p class="${after ? '' : 'is-zero'}"><small>${premise}</small><b>${after}<i>건</i></b></p></div>
+      ${readableOf(state) ? `<div class="soldout-score"><p><small>지금 후보가 있는 답변</small><b>${total}<i>건</i></b></p>${ico('arrow')}<p class="${after ? '' : 'is-zero'}"><small>${premise}</small><b>${after}<i>건</i></b></p></div>` : ''}
       ${punches(state, removed)}
     </div>
     <div class="punch-source"><span>${periodOf(state.rows.map(({ row }) => row))}</span> ${link('부산 질문 GenRank.com', source(busan))}</div>

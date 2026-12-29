@@ -34,7 +34,7 @@ test('실제 원장: 닫힌 항구는 후보 20건을 켜고, 열면 20건이 �
   assert.deepEqual(counts(open), [0, 20, 4])
   assert.equal(open.title, '부산항을 빼면 0건')
   assert.equal(open.action, '원래대로')
-  assert.match(open.note, /모두 부산항뿐.*13건은 직접 문의가 필요해요/)
+  assert.match(open.note, /모두 부산항뿐.*전체 답변 24건 중 13건은 직접 문의가 필요해요/)
   assert.match(open.status, /20건에서 0건/)
   assert.deepEqual(scoreIn(soldoutBody(real(), camper, port).html), [20, 0])
 })
@@ -129,4 +129,32 @@ test('항구 마크업은 summary 안의 span이고 불빛만 보조기술에서
   assert.doesNotMatch(summary, /<button|<a |<div|<p[ >]/)
   assert.match(summary, /<\/span> <strong class="harbor-title">[^<]+<\/strong> <span/)
   assert.equal(lightsIn(summary).length, 24)
+})
+
+test('원래 후보가 없는 답변은 남은 후보의 분모에 포함하지 않는다', () => {
+  const data = real()
+  const { id, name } = camps.find(({ key }) => key === '06')
+  const who = profile('tent', '8.1')
+  const before = harborState(data, who, port)
+  const answers = answersOf(data)
+  // 주별 원장 순서에 의존하지 않도록 부산항이 있는 답변 전부에 삼락을 추가한다.
+  const busanId = camps.find(({ key }) => key === '01').id
+  for (const { places } of answers)
+    if (places.some((c) => c.id === busanId) && !places.some((c) => c.id === id))
+      places.push({ id, name, rank: places.length + 1 })
+  const changed = harborState(data, who, port)
+  assert.deepEqual(counts(before), [17, 6, 1])
+  assert.deepEqual(counts(changed), [23, 0, 1])
+  assert.match(changed.note, /후보가 있던 23건/)
+  assert.doesNotMatch(changed.note, /모든 답변에/)
+})
+
+test('자료가 없을 때는 0건 대 0건 도표를 그리지 않는다', () => {
+  for (const status of ['ok', 'empty']) {
+    const data = real()
+    for (const row of answersOf(data)) Object.assign(row, { status, places: [] })
+    const { html } = soldoutBody(data, camper, port)
+    assert.match(html, /punch-empty/)
+    assert.doesNotMatch(html, /class="soldout-score"/)
+  }
 })

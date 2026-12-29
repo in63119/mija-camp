@@ -10,10 +10,9 @@
   background: #fff9e8;
   border-top: 1px solid var(--line);
 }
-/* 티켓 뒤의 소식은 화면에서도 티켓 다음에 온다. */
-.port > .opening ~ * {
-  order: 2;
-}
+/* 저장한 조건으로 돌아오면 주간 변화를 먼저 표시한다. */
+.bay > .news.is-return { border-radius: 0 0 18px 18px; }
+.bay:has(> .news.is-return) .comparison { border-bottom-right-radius: 0; }
 .opening-period {
   display: block;
   color: #304f42;

@@ -177,6 +177,7 @@ document.addEventListener(
   'toggle',
   (e) => {
     if (e.target === $('soldout')) toggleSoldout(e.target.open)
+    if (e.target.open && e.target.matches('.ticket-foot details')) e.target.scrollIntoView({ block: 'nearest' })
     if (e.target.matches('.night-switch')) {
       const current = e.target.open ? '.when-out' : '.when-lit'
       const count = e.target.querySelector('.switch-head ' + current).textContent
@@ -640,13 +641,13 @@ document.addEventListener(
     }
     const edges = dialog.open && tapEdges[overlay]
     const boundary =
-      e.target.closest('[data-do="live-apply"],[data-do="live-show"],[data-do="history"],[data-do="notes"],[data-do="personal"],[data-do="news"],[data-do^="near-"],[data-do^="route-"],[data-do^="soldout-"],.soldout button,#soldout-title,#near-title,.near-jump,.soldout-jump,.night-switch summary,.opening-ticket,.to-seven') ||
+      e.target.closest('[data-do="live-apply"],[data-do="live-show"],[data-do="history"],[data-do="notes"],[data-do="personal"],[data-do="news"],[data-do^="near-"],[data-do^="route-"],[data-do^="soldout-"],.soldout button,#soldout-title,#near-title,.near-jump,.soldout-jump,.night-switch summary,.ticket-foot summary,.opening-ticket,.to-seven') ||
       (edges && (e.target === dialog || e.target.closest(edges)))
     // 버튼을 누른 자리에 예약 링크가 나타나거나, 새 탭 링크를 두 번 누를 수 있다.
     // 이때는 같은 자리의 링크만 막는다.
     const linksOnly = !boundary && (e.target === dialog || e.target.closest('button,a[target="_blank"]'))
     if (boundary || linksOnly) {
-      const go = e.target.closest('.go-place,.other-go,.soldout-go,.spare-pitches button,.weight-preview,.near-go,.route-go,.near-return,.near-jump,.live-top')
+      const go = e.target.closest('.ticket-foot summary,.go-place,.other-go,.soldout-go,.spare-pitches button,.weight-preview,.near-go,.route-go,.near-return,.near-jump,.live-top')
       notebookTap = tapOf(e, Boolean(linksOnly), Boolean(go))
     }
   },
@@ -1067,7 +1068,7 @@ document.addEventListener('keydown', (e) => {
     e.key === 'Enter' &&
     e.repeat &&
     e.target.closest(
-      '.skip,.opening-ticket,.night-switch summary,.crossing button,.time-trip,.booklet button,[data-do=dismiss],.personal-open,.news-open,.personal button,.personal summary,.personal-return button,.near summary,.near button,.routes button,.soldout summary,.soldout button,.near-back button,[data-do^="live-"],#settings,a[target="_blank"]',
+      '.skip,.opening-ticket,.night-switch summary,.ticket-foot summary,.crossing button,.time-trip,.booklet button,[data-do=dismiss],.personal-open,.news-open,.personal button,.personal summary,.personal-return button,.near summary,.near button,.routes button,.soldout summary,.soldout button,.near-back button,[data-do^="live-"],#settings,a[target="_blank"]',
     )
   )
     e.preventDefault()

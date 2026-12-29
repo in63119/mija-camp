@@ -405,7 +405,7 @@ function workspace(
   if (!compare)
     return right(scene + news + after + entry + '</section>') + left + `<div class="stage details">${more}</div>`
   if (pitch === 8)
-    return right(scene + opening(data, profile) + news + '</section>') + left + `<div class="stage details">${entry}${more}</div>`
+    return right(scene + news + opening(data, profile) + '</section>') + left + `<div class="stage details">${entry}${more}</div>`
   const booking = `<div class="booking"><span>NOL에서 오토 A7을 찾으세요.</span>${link('NOL에서 날짜 확인', c.links[2][1])}</div>`
   const pair = comparisonPair(story, data.weeks, view.row)
   const discovery = pair ? reveal(pair, c, booking + opener, who, news + after) : booking + news + after + entry
