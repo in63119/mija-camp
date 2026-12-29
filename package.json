@@ -13,7 +13,7 @@
     "build": "node src/build.mjs",
     "test": "node --test test/*.test.mjs",
     "start": "node src/serve.mjs",
-    "qa": "node test/browser.mjs && node test/motion.mjs && node test/postcard.mjs && node test/first.mjs && node test/story.mjs && node test/personal.mjs && node test/return.mjs && node test/withdraw.mjs && node test/arrival.mjs && node test/near.mjs && node test/route-order.mjs && node test/decision.mjs && node test/harbor.mjs",
+    "qa": "node test/browser.mjs && node test/motion.mjs && node test/postcard.mjs && node test/first.mjs && node test/story.mjs && node test/personal.mjs && node test/return.mjs && node test/withdraw.mjs && node test/arrival.mjs && node test/near.mjs && node test/route-order.mjs && node test/decision.mjs && node test/harbor.mjs && node test/duo-browser.mjs",
     "covers": "node src/covers.mjs"
   },
   "devDependencies": {
