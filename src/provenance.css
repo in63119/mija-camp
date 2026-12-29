@@ -1,0 +1,79 @@
+/* 놓이는 곳의 배경이 달라도 읽히도록 배경과 글자색을 함께 정한다. */
+.provenance,
+.refresh-status {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  margin: 8px 0;
+  padding: 8px 10px;
+  border: 1px solid #cbd6c4;
+  border-radius: 8px;
+  background: #fffdf7;
+  color: #26382f;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.provenance p {
+  margin: 0;
+  color: inherit;
+  font-size: inherit;
+}
+.provenance-meta > *,
+.refresh-status > * {
+  display: block;
+}
+.provenance-meta b,
+.provenance summary,
+.refresh-status b {
+  color: #285943;
+}
+.provenance summary {
+  min-height: 40px;
+  padding: 10px 0;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+.provenance ol {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.provenance a {
+  display: block;
+  min-height: 40px;
+  padding: 10px 0;
+  box-sizing: border-box;
+  color: #285943;
+  text-decoration: underline;
+}
+.provenance summary:focus-visible,
+.provenance a:focus-visible {
+  outline: 3px solid #285943;
+  outline-offset: 2px;
+}
+.refresh-status.is-failed {
+  border-left: 4px solid #8c3528;
+}
+.refresh-status.is-failed b {
+  color: #8c3528;
+}
+.refresh-status.is-pending {
+  border-left: 4px solid #705000;
+}
+.refresh-status.is-pending b {
+  color: #705000;
+}
+.source-note {
+  margin: 6px 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.place-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}

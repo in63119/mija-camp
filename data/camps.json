@@ -1,0 +1,730 @@
+[
+  {
+    "key": "01",
+    "name": "부산항 힐링야영장",
+    "kind": "번호",
+    "slug": "places-campsites--busan",
+    "label": "부산",
+    "id": "10fcc8d9-47b9-4402-abd0-834cce1c6bbd",
+    "dog": "오토 16면과 데크 24면. 중소형견 15kg 미만, 한 자리 최대 2마리. 1~7번 및 17·18번만 동반. 짖음·입질·과한 영역표시·생리 중 제한과 리드줄 수칙도 확인한다.",
+    "car": "2025.08.01부터 개인 캠핑카·카라반 1~16번. 11kg 한 마리와 차를 함께 둘 후보는 1~7번. 텐트로 바꾸면 17·18번 데크도 후보.",
+    "tip": "구 배치도 차량 문구 6~9번은 변경 공지 및 예약처와 다르다. 번호는 변경 공지, 체중은 예약처의 세부 문구를 우선한다. 차량 규격과 당일 조건은 예약처에서 확인.",
+    "links": [
+      [
+        "부산항만공사 변경 공지",
+        "https://www.busanpa.com/board/view.bpa?boardId=BBS_0000092&dataSid=33881&menuCd=DOM_000000506001002000"
+      ],
+      [
+        "시설 배치도",
+        "https://busanpa.com/drh/index.bpa?menuCd=DOM_000000506001003001"
+      ],
+      [
+        "NOL 예약 수칙",
+        "https://nol.yanolja.com/stay/domestic/10070074"
+      ]
+    ],
+    "checked": "2026-12-28"
+  },
+  {
+    "key": "02",
+    "name": "영도마리노 오토캠핑장",
+    "kind": "금지",
+    "slug": "places-campsites--busan",
+    "label": "부산",
+    "id": "3f61b302-58e3-4635-abd0-499ff4d011a1",
+    "dog": "캠핑장 전 구역 애완동물 출입 금지. 등록된 시각장애인 안내견 예외.",
+    "car": "2023.09.01부터 부설주차장을 포함해 개인 캠핑카와 이동식 트레일러·카라반 사용 금지.",
+    "tip": "시설 대여 카라반이 있어도 개인 차량 반입은 별개다. 반려견과 개인 차량 모두 제한.",
+    "links": [
+      [
+        "영도구 이용안내",
+        "https://www.yeongdo.go.kr/marinocamping/00001/00007.web"
+      ],
+      [
+        "영도구 예약안내",
+        "https://www.yeongdo.go.kr/marinocamping/00003/00014.web"
+      ]
+    ],
+    "checked": "2026-12-28"
+  },
+  {
+    "key": "03",
+    "name": "더무빙 카라반",
+    "kind": "금지",
+    "slug": "places-campsites--busan",
+    "label": "부산",
+    "id": "ec211915-98a8-4055-ad33-6c57ea82139a",
+    "dog": "운영사 객실 이용 안내상 2026년 7월부터 스테이를 포함한 모든 객실에 애완동물 동반 금지.",
+    "car": "대여 숙소에 관한 안내. 자가 장비 입차 가능 여부는 별도로 확인하지 못했다.",
+    "tip": "기장 장안읍 더무빙의 객실 기준. 다른 ID인 더무빙(장안읍)은 집계에서 분리했다.",
+    "links": [
+      [
+        "더무빙 예약 유의사항",
+        "https://themoving.kr/pension/rooms.html?no=7"
+      ],
+      [
+        "더무빙 사업장",
+        "https://www.themoving.kr/main/index.html"
+      ]
+    ],
+    "checked": "2026-12-28"
+  },
+  {
+    "key": "04",
+    "name": "제이스글램핑",
+    "kind": "금지",
+    "slug": "places-campsites--busan",
+    "label": "부산",
+    "id": "24226b6e-c3fb-4764-a2b1-a7fdfbc6dca9",
+    "dog": "부산 기장 제이스 펜션·글램핑은 애완동물 동반 입실 금지.",
+    "car": "대여 객실 기준. 개인 캠핑카를 세울 자리는 미확인.",
+    "tip": "기장 일광 이천8길 소재. 영문 별칭 ID는 합산하지 않았다.",
+    "links": [
+      [
+        "제이스 이용 규정",
+        "https://xn--or3bi2doop89c.net/bbs/m_rule.php"
+      ],
+      [
+        "예약 안내",
+        "https://xn--or3bi2doop89c.net/theme/basic/jace_guide.php"
+      ]
+    ],
+    "checked": "2026-12-28"
+  },
+  {
+    "key": "05",
+    "name": "대저캠핑장",
+    "kind": "금지",
+    "slug": "places-campsites--busan",
+    "label": "부산",
+    "id": "2bf66500-cb5d-4516-a391-33f150213ff8",
+    "dog": "운영사 실시간 예약 안내에 반려동물 출입 금지 명시.",
+    "car": "캠핑카 관련 요금이 있어도 동반 제한은 그대로 적용한다.",
+    "tip": "자리 번호별 차량 규격은 미확인. 반려견 동반 후보에서 제외한다.",
+    "links": [
+      [
+        "대저 예약",
+        "https://www.daejeocamping.com/reservation/real_time"
+      ],
+      [
+        "요금 안내",
+        "https://daejeocamping.com/reservation/rates"
+      ]
+    ],
+    "checked": "2026-12-28"
+  },
+  {
+    "key": "06",
+    "name": "삼락오토캠핑장",
+    "kind": "구역",
+    "slug": "places-campsites--busan",
+    "label": "부산",
+    "id": "959df23f-14af-437e-92ac-e014e65972d3",
+    "dog": "10kg 미만 소형견만 A·B 구역에 동반. C 제외. 안고 이동하고 캠핑장 안에서 산책 금지.",
+    "car": "캠핑카·카라반은 사전에 문자로 문의.",
+    "tip": "11kg 또는 정확히 10kg도 제외. 9.9kg으로 바꾸면 체중만 통과하며 차를 가져갈 경우 문의가 남는다. 공원과 캠핑장 안을 구분.",
+    "links": [
+      [
+        "운영사 동반 공지",
+        "https://nakdongcamping.com/notice/news/view?uid=462141"
+      ],
+      [
+        "차량 유의사항",
+        "https://www.nakdongcamping.com/reservation/caution"
+      ]
+    ],
+    "checked": "2026-12-28"
+  },
+  {
+    "key": "07",
+    "name": "화명오토캠핑장",
+    "kind": "시설",
+    "slug": "places-campsites--busan",
+    "label": "부산",
+    "id": "fdae1224-f973-4e81-8815-811c46a138fc",
+    "dog": "8kg 이하 소형견. 캠핑장 내 산책 금지, 사이트에 머무르거나 안고 나가야 한다.",
+    "car": "캠핑카·트레일러·카라반의 지정 진입 동선이 있다.",
+    "tip": "8kg이면 체중만 충족한다. 8.1kg부터 초과. 개별 자리와 차종 적합 여부는 별도 확인.",
+    "links": [
+      [
+        "화명 유의사항",
+        "https://hwamyungcamping.com/reservation/caution"
+      ],
+      [
+        "동반 공지",
+        "https://www.hwamyungcamping.com/notice/news/view?uid=49"
+      ]
+    ],
+    "checked": "2026-12-28"
+  },
+  {
+    "key": "08",
+    "name": "광명도덕산캠핑장",
+    "kind": "금지",
+    "slug": "campsites-best-general-5",
+    "label": "전국 애견",
+    "id": "0b4bfc27-7b61-4431-8e47-cd878cae3b3a",
+    "dog": "광명도시공사 예약 안내·약관은 동물 동반 출입을 금지한다.",
+    "car": "캠핑카·카라반·트레일러 등 반입도 금지.",
+    "tip": "전국 애견 질문에서 3주간 동반 가능 취지로 등장했다. 답변과 현재 공사 안내를 함께 제시하고 제한을 우선한다.",
+    "links": [
+      [
+        "공사 예약",
+        "https://reserve.gmuc.co.kr/user/camp/campReservation.do?menu=d&menuFlag=C"
+      ],
+      [
+        "이용약관",
+        "https://www.gmuc.co.kr/user/conn/campTerms.do"
+      ]
+    ],
+    "checked": "2026-12-28"
+  },
+  {
+    "key": "09",
+    "name": "의성 펫월드 오토캠핑장",
+    "kind": "번호",
+    "slug": "campsites-best-general-5",
+    "label": "전국 애견",
+    "id": "cbd248dc-9862-479a-adbb-d1c817188358",
+    "dog": "등록견, 체급별 운영 주간과 입실일을 확인해야 한다. 기본 2마리를 최대치로 해석하지 않는다.",
+    "car": "총 16면 중 개인 캠핑카·카라반은 9·10·14·15·16번 입차 불가. 이 제한만 적용하면 1~8·11~13번 11면이 남는다.",
+    "tip": "체고 40cm는 일반 안내와 예약의 구분이 다르므로 보류. 10번 폭·길이 표기도 달라 치수로 판정하지 않는다. 날짜표에 버튼이 있어도 차량 제한을 적용한다.",
+    "links": [
+      [
+        "군 배치도",
+        "https://www.usc.go.kr/petworld/page.do?mnu_uid=122"
+      ],
+      [
+        "군 예약",
+        "https://www.usc.go.kr/reserve/page.do?mnu_uid=2053"
+      ],
+      [
+        "12월 30일 표",
+        "https://www.usc.go.kr/reserve/page.do?cate_uid=90&initDay=30&initMonth=12&initYear=2026&mnu_uid=2054"
+      ],
+      [
+        "일반 입장",
+        "https://www.usc.go.kr/petworld/page.do?mnu_uid=116"
+      ],
+      [
+        "오토캠핑 수칙",
+        "https://www.usc.go.kr/petworld/page.do?mnu_uid=118"
+      ]
+    ],
+    "checked": "2026-12-28"
+  },
+  {
+    "key": "10",
+    "name": "국립김천숲속야영장",
+    "kind": "번호",
+    "slug": "campsites-best-general-5",
+    "label": "전국 애견",
+    "id": "55c160bd-9869-42e8-97d2-03f7092c289c",
+    "dog": "2026.04.01 시범 운영 안내상 15면 중 반려견 지구는 101·102·103·105·106번 5면. 동물등록 및 최근 1년 광견병 접종 확인서 또는 항체 검사 증빙, 맹견 등 제한을 확인한다.",
+    "car": "오토캠핑장 명칭만으로 개인 캠핑카 입차 여부를 판단하지 않는다.",
+    "tip": "104번은 5면 목록에 없다. 같은 문서에 15kg 이하 허용과 15kg 이상 불가가 함께 있어 15.0kg은 확인 필요.",
+    "links": [
+      [
+        "숲나들e 시범운영 공지",
+        "https://www.foresttrip.go.kr/indvz/main.do?hmpgId=0304"
+      ],
+      [
+        "입장 기준",
+        "https://www.foresttrip.go.kr/pot/rm/ug/selectRsrvtGdncView.do?hmpgId=0304&menuId=004001009&ruleId=109"
+      ],
+      [
+        "준수사항",
+        "https://www.foresttrip.go.kr/pot/rm/ug/selectFcltUseGdncView.do?hmpgId=0304&menuId=004002008&ruleId=208"
+      ]
+    ],
+    "checked": "2026-12-28"
+  },
+  {
+    "key": "11",
+    "name": "양주 감악산 캠핑장",
+    "kind": "구역",
+    "slug": "campsites-best-general-5",
+    "label": "전국 애견",
+    "id": "b08bc246-7182-4797-9631-78ef3e713908",
+    "dog": "A는 체중 제한 없음. B는 15kg까지. 동반 이용자 8세 이상, 최대 3명. 각 구역 일부는 울타리 없음.",
+    "car": "2027.01.01 입실분부터 지정 자리 운영. 캠핑카 허용은 미확인.",
+    "tip": "정확히 15kg이면 B 체중 조건도 통과. 15.1kg이면 A를 먼저 보여 준다. 울타리와 차량은 추가 확인.",
+    "links": [
+      [
+        "캠핏 A",
+        "https://camfit.co.kr/camp/661e72d4563dd1001edf18bf/661e78471f6817001eed0c0a"
+      ],
+      [
+        "캠핏 B",
+        "https://camfit.co.kr/camp/661e72d4563dd1001edf18bf/661e79d6860387001ea14676"
+      ]
+    ],
+    "checked": "2026-12-28"
+  },
+  {
+    "key": "12",
+    "name": "캠핑중DOG",
+    "kind": "시설",
+    "slug": "campsites-best-general-5",
+    "label": "전국 애견",
+    "id": "fb9422cd-a595-48ed-978a-ae64edfcb58a",
+    "dog": "15kg 미만 소형견. 기본 성인 2명·2견·차량 1대·텐트 1동. 방문객 불가, 중학생 이상 자녀 예외 규정 확인.",
+    "car": "기본 차량 대수만으로 캠핑카 허용을 추론하지 않는다.",
+    "tip": "15.0kg이면 제한. 기본 제공 수량과 실제 최대 인원·마릿수 구분.",
+    "links": [
+      [
+        "예약 수칙",
+        "https://m.thankqcamping.com/resv/pop_notiview.hbb?cseq=15878&res_noti=Y"
+      ],
+      [
+        "예약처",
+        "https://m.thankqcamping.com/resv/view.hbb?cseq=15878"
+      ]
+    ],
+    "checked": "2026-12-28"
+  },
+  {
+    "key": "13",
+    "name": "괴산 루파니애견캠핑장",
+    "kind": "시설",
+    "slug": "campsites-best-general-5",
+    "label": "전국 애견",
+    "id": "ce6f540b-c3a6-41f8-a29c-66d785a0cddc",
+    "dog": "체중 10kg 이하와 체고 40cm 이하 모두 필요. 기본 2견, 최대 4견. 14세 이상, 견종·입질 제한과 개별 울타리 안내가 있다.",
+    "car": "개인 캠핑카 반입 미확인.",
+    "tip": "체중을 충족해도 체고를 모르면 추가 입력을 받는다. 진도 및 믹스 등 제한은 공지를 확인한다.",
+    "links": [
+      [
+        "예약처",
+        "https://m.thankqcamping.com/resv/view.hbb?cseq=17646"
+      ],
+      [
+        "필독 공지",
+        "https://m.thankqcamping.com/resv/pop_notiview.hbb?brd_id=7557&cseq=17646"
+      ],
+      [
+        "괴산군",
+        "https://www.goesan.go.kr/tour/selectTourInfo.do?clgn=&key=903&tourNo=834"
+      ]
+    ],
+    "checked": "2026-12-28"
+  },
+  {
+    "key": "14",
+    "name": "트리독스애견전용캠핑장",
+    "kind": "구역",
+    "slug": "campsites-best-general-5",
+    "label": "전국 애견",
+    "id": "d692043c-f00e-4b22-bd58-1923232b32df",
+    "dog": "반려견 동반 필수, 중학생 이상, 방문객 제한. 확인한 콩자갈 7×12m 상품에 10kg 이하 명시.",
+    "car": "해당 상품은 차량 진입·차박 가능. 카라반 불가. 진입 전 연락 수칙이 있다.",
+    "tip": "다른 상품의 체중·차량 기준은 별도 확인. 차박과 개인 캠핑카는 구분한다.",
+    "links": [
+      [
+        "이용 수칙",
+        "https://m.thankqcamping.com/resv/pop_notiview.hbb?cseq=3000&res_noti=Y"
+      ],
+      [
+        "상품 안내",
+        "https://m14.thankqcamping.com/resv/pop_picview.hbb?cseq=3000&site_tp="
+      ]
+    ],
+    "checked": "2026-12-28"
+  },
+  {
+    "key": "15",
+    "name": "가평 유명산고모네 애견동반 캠핑장",
+    "kind": "시설",
+    "slug": "campsites-best-general-5",
+    "label": "전국 애견",
+    "id": "5b956034-bb67-4c11-96d7-f0068d469b1a",
+    "dog": "전 객실 7kg 제한, 최대 2마리.",
+    "car": "객실형 예약 안내. 개인 캠핑카·텐트 반입은 미확인.",
+    "tip": "정확히 7.0kg의 포함 여부는 문의로 보낸다. 11kg은 기준 초과.",
+    "links": [
+      [
+        "네이버 예약",
+        "https://booking.naver.com/booking/3/bizes/1172951"
+      ],
+      [
+        "운영사",
+        "https://komonecamping.kr/reservation.html"
+      ]
+    ],
+    "checked": "2026-12-28"
+  },
+  {
+    "key": "16",
+    "name": "개네집캠핑장",
+    "kind": "구역",
+    "slug": "campsites-best-general-5",
+    "label": "전국 애견",
+    "id": "ce420eab-6d5d-45b4-b1cc-a6796885eb7a",
+    "dog": "파주 소재, 개별 펜스. 성인 추가·방문객 및 3팀 이용 제한.",
+    "car": "아랫동네는 옆에 주차. 윗동네는 주차장·계단 이용, 7~10번 데크.",
+    "tip": "체중과 개인 캠핑카 반입은 미확인. 데크 번호는 이동 동선 설명에 사용한다.",
+    "links": [
+      [
+        "캠핏 예약",
+        "https://camfit.co.kr/camp/695cba75106a2e001dc7eb27"
+      ],
+      [
+        "아랫동네",
+        "https://camfit.co.kr/camp/695cba75106a2e001dc7eb27/695dead2caa38c001d18b68c"
+      ],
+      [
+        "윗동네",
+        "https://camfit.co.kr/camp/695cba75106a2e001dc7eb27/695de80bd584ac001d242dfa"
+      ]
+    ],
+    "checked": "2026-12-28"
+  },
+  {
+    "key": "17",
+    "name": "황방산 생태야영장",
+    "kind": "번호",
+    "slug": "places-campsites--ulsan",
+    "label": "울산",
+    "id": "d409e5a5-6567-46a8-ab5d-245abe6c6bb5",
+    "dog": "오토야영장 동반 가능. 상시 감독과 목줄 필수, 대형견은 입마개 착용. 대여 카라반 출입 금지.",
+    "car": "일반 16면은 101~103·105~110·112~118번, 이동식은 104·111번, 대여는 201~204번. 일반은 승용·승합·포터 개조형 5.5m 미만, 이동식은 버스·트럭 개조형 5.5m 이상 또는 개인 카라반 등 분류를 확인한다.",
+    "tip": "이동식은 111번 9×10m, 104번 7×10m다. 104번은 시설표와 배치도 설명이 달라 재확인한다. 대형견 분류와 개인 차량 안에서의 동반 숙박은 관리사무소(052-708-2833)에 문의한다.",
+    "links": [
+      [
+        "울산 중구 현황",
+        "https://camping.junggu.ulsan.kr/camping/pageCont.do?menuNo=1020100"
+      ],
+      [
+        "수칙",
+        "https://camping.junggu.ulsan.kr/camping/pageCont.do?menuNo=1020200"
+      ],
+      [
+        "예약처에서 잔여석 확인",
+        "https://camping.junggu.ulsan.kr/camping/pageCont.do?menuNo=1020300"
+      ],
+      [
+        "배치도 그림",
+        "https://camping.junggu.ulsan.kr/camping/images/contents/site7.png"
+      ]
+    ],
+    "checked": "2026-12-29"
+  },
+  {
+    "key": "18",
+    "name": "작천정별빛야영장",
+    "kind": "금지",
+    "slug": "places-campsites--ulsan",
+    "label": "울산",
+    "id": "10467019-5748-4f8a-8ee0-815eefaec38e",
+    "dog": "등록 시각장애인 안내견 예외. 일반 반려동물 동반 금지.",
+    "car": "작천정별빛 내 작괘천 오토 20면 가운데 5.5m 미만 캠핑카는 8·9·10번만. 카라반·트레일러 불가.",
+    "tip": "차가 들어가도 반려견은 동반할 수 없다. 다른 야영장으로 확대 적용하지 않는다.",
+    "links": [
+      [
+        "울주군 구역 규정",
+        "https://camping.ulju.ulsan.kr/ujcamping/infoplace/infoplace1_2_2"
+      ],
+      [
+        "차종표",
+        "https://camping.ulju.ulsan.kr/ujcamping/infoplace/infoplace1_5_1"
+      ]
+    ],
+    "checked": "2026-12-28"
+  },
+  {
+    "key": "19",
+    "name": "강동오토캠핑장",
+    "kind": "금지",
+    "slug": "places-campsites--ulsan",
+    "label": "울산",
+    "id": "853d16d4-9856-4250-858b-db9909882f02",
+    "dog": "울산 북구 시설. 반려동물 금지.",
+    "car": "개인 캠핑카와 카라반은 금지. 대여 카라반과 구분.",
+    "tip": "트레일러에 한해 FAQ에 조건부 예외가 있어 문의. 서울 강동 질문에 섞인 다른 ID는 합산하지 않는다.",
+    "links": [
+      [
+        "울산 북구 수칙",
+        "https://camping.ubimc.or.kr/Pgc030301.do"
+      ],
+      [
+        "FAQ",
+        "https://camping.ubimc.or.kr/BBS_002List.do?pageIndex=1"
+      ]
+    ],
+    "checked": "2026-12-28"
+  },
+  {
+    "key": "20",
+    "name": "당사현대차오션캠프",
+    "kind": "금지",
+    "slug": "places-campsites--ulsan",
+    "label": "울산",
+    "id": "d3ab945f-f281-4ab2-832c-6db97b29e050",
+    "dog": "반려동물 동반 금지.",
+    "car": "1~20번 일반·복층 데크. 개인 캠핑카·카라반 금지.",
+    "tip": "데크 번호가 있어도 동반 후보를 만들지 않는다.",
+    "links": [
+      [
+        "울산 북구 수칙",
+        "https://camping.ubimc.or.kr/Pgc030302.do"
+      ],
+      [
+        "배치도",
+        "https://camping.ubimc.or.kr/image/sub/dangsa03.jpg"
+      ]
+    ],
+    "checked": "2026-12-28"
+  },
+  {
+    "key": "21",
+    "name": "대왕암공원오토캠핑장",
+    "kind": "금지",
+    "slug": "places-campsites--ulsan",
+    "label": "울산",
+    "id": "15a408cf-9f1d-4143-9184-4a52d2e8dcf4",
+    "dog": "반려동물 동반 입실 금지.",
+    "car": "오토 1~36 중 36번은 예비, 32·33번은 기부자 전용. 대여 캐라반과 별개.",
+    "tip": "개인 캠핑카 반입 규정 미확인. 일반 사용자에게 36면을 다 선택지로 제공하지 않는다.",
+    "links": [
+      [
+        "울산 동구 이용수칙",
+        "https://daewangam.donggu.ulsan.kr/camping/Pguselaw.do"
+      ],
+      [
+        "예약",
+        "https://daewangam.donggu.ulsan.kr/camping/Pmreservation.do"
+      ]
+    ],
+    "checked": "2026-12-29"
+  },
+  {
+    "key": "22",
+    "name": "청라해변공원캠핑장",
+    "kind": "보류",
+    "slug": "places-campsites--incheon",
+    "label": "인천",
+    "id": "12aa5b0e-6315-4ae1-ae4d-1219bc48a780",
+    "dog": "예약처는 전 사이트 15kg 이하 중소형견 최대 2마리, 동의서·목줄 등 조건부 허용. 인천투어 2026.11.18 안내는 불가.",
+    "car": "예약처 기준 개인 캠핑카·카라반·트레일러 전장 6m 이내, 견인차 외부 주차.",
+    "tip": "자료 충돌. 동반 가능 여부와 적용 날짜를 운영사에 확인하기 전에는 조건 충족에 포함하지 않는다.",
+    "links": [
+      [
+        "예약 수칙",
+        "https://m.thankqcamping.com/resv/pop_notiview.hbb?cseq=4240&res_noti=Y"
+      ],
+      [
+        "동반 변경 공지",
+        "https://m.thankqcamping.com/resv/pop_notiview.hbb?brd_id=6395&cseq=4240"
+      ],
+      [
+        "인천투어",
+        "https://itour.incheon.go.kr/ssst/ssst/detail.do?cotId=ITD23072015061164397"
+      ]
+    ],
+    "checked": "2026-12-28"
+  },
+  {
+    "key": "23",
+    "name": "노을진캠핑장",
+    "kind": "금지",
+    "slug": "places-campsites--incheon",
+    "label": "인천",
+    "id": "f97d9ac1-cb78-4120-91fd-474237e8320d",
+    "dog": "전체 시설 내 반려동물 출입 금지.",
+    "car": "캠핑카·개인 카라반·트레일러 불가.",
+    "tip": "예약처의 카라반은 대여 시설이다.",
+    "links": [
+      [
+        "운영사",
+        "https://noeuljin.com/page/이용안내/"
+      ],
+      [
+        "예약처",
+        "https://m.thankqcamping.com/resv/view.hbb?cseq=16706&go_main=Y&path=RP"
+      ]
+    ],
+    "checked": "2026-12-28"
+  },
+  {
+    "key": "24",
+    "name": "강동그린웨이 가족캠핑장",
+    "kind": "금지",
+    "slug": "places-campsites--seoul-gangdong",
+    "label": "강동",
+    "id": "ff68652c-22f2-4491-850c-428dc65aa6e1",
+    "dog": "서울 강동구. 반려동물 금지, 등록된 시각장애인 안내견 예외.",
+    "car": "개인 캠핑카 반입 미확인.",
+    "tip": "공단 공지 기준 2026.12.01~2027.02.28 휴장. 3월 1일 개장 예정. 예약 대행으로 이동 실패 시 공단 안내를 남긴다.",
+    "links": [
+      [
+        "강동구도시관리공단",
+        "https://www.igangdong.or.kr/page/ce/ce_0203.asp"
+      ],
+      [
+        "동절기 휴장 공지",
+        "https://www.igangdong.or.kr/page/ce/ce_060102.asp?Num=5751&GotoPage=1&TB_Name=TBL_BOARD_NOTICE&keyword=&keyfield=&cateGubun=CP"
+      ]
+    ],
+    "checked": "2026-12-28"
+  },
+  {
+    "key": "25",
+    "name": "구리 토평 가족캠핑장",
+    "kind": "금지",
+    "slug": "places-campsites--gg-guri",
+    "label": "구리",
+    "id": "e70e74be-b504-44e0-95f9-0c366a4d471a",
+    "dog": "예약 시설 약관에서 반려동물 동반 출입 금지.",
+    "car": "카라반·트레일러 불가. 캠핑카 별도 규정 미확인.",
+    "tip": "구리 질문 ID만 사용. 서울 강동 질문의 유사 명칭과 따로 집계.",
+    "links": [
+      [
+        "운영자 예약 약관",
+        "https://m.thankqcamping.com/resv/view.hbb?cseq=3270&go_main=Y&path=RP"
+      ]
+    ],
+    "checked": "2026-12-28"
+  },
+  {
+    "key": "26",
+    "name": "김포한강오토캠핑장",
+    "kind": "금지",
+    "slug": "places-campsites--gg-gimpo",
+    "label": "김포",
+    "id": "650ea419-72ed-4900-bf26-aed2c615ae0d",
+    "dog": "운영사 수칙상 반려동물 출입 금지.",
+    "car": "예약처에는 카라반·트레일러 진입 태그가 있다.",
+    "tip": "태그만으로 개인 캠핑카 반입과 자리 제원을 확정하지 않는다.",
+    "links": [
+      [
+        "운영사 수칙",
+        "https://www.kimpocamp.com/things-to-do"
+      ],
+      [
+        "예약처",
+        "https://m.thankqcamping.com/resv/view.hbb?cseq=2249&go_main=Y&path=RP"
+      ]
+    ],
+    "checked": "2026-12-28"
+  },
+  {
+    "key": "27",
+    "name": "가덕카라글램핑",
+    "kind": "금지",
+    "slug": "places-campsites--busan",
+    "label": "부산",
+    "id": "133b48d2-758d-4b22-8715-ffa48546e1d3",
+    "dog": "운영사 이용안내에 반려동물 동반 불가 명시.",
+    "car": "글램핑 텐트와 고정 카라반 시설. 개인 캠핑카·텐트 반입은 미확인.",
+    "tip": "시설의 고정 카라반과 개인 카라반 반입은 별개다.",
+    "links": [
+      [
+        "가덕 이용안내",
+        "https://xn--bj0bw3p2dq74gd1h.kr/index.php?mid=s0401"
+      ],
+      [
+        "한국관광공사 고캠핑",
+        "https://www.gocamping.or.kr/bsite/camp/info/read.do?c_no=101372"
+      ]
+    ],
+    "checked": "2026-12-29"
+  },
+  {
+    "key": "28",
+    "name": "구덕야영장",
+    "kind": "보류",
+    "slug": "places-campsites--busan",
+    "label": "부산",
+    "id": "5094b979-f8f3-4030-9ad1-e4e99fd2ff80",
+    "dog": "반려견 동반 규정 미확인. 금지로 확인된 것은 아니다.",
+    "car": "사전 예약한 텐트 이용. 10인 이상 대형텐트 불가. 개인 캠핑카 규정은 미확인.",
+    "tip": "2026.12.01~2027.02.28 겨울철 휴장. 3월 1일 재개장 예정. 재개장 뒤에도 반려견과 캠핑카 규정을 먼저 문의한다.",
+    "links": [
+      [
+        "구덕청소년수련관 휴장 안내",
+        "https://gudeok.or.kr/sb51.php?md=V&idx=1442"
+      ],
+      [
+        "사용료 및 이용 안내",
+        "https://gudeok.or.kr/sb43.php"
+      ]
+    ],
+    "checked": "2026-12-29"
+  },
+  {
+    "key": "29",
+    "name": "지오클럽 카라반",
+    "kind": "금지",
+    "slug": "places-campsites--busan",
+    "label": "부산",
+    "id": "ed8f8057-243d-40bc-881b-cbe46ce20d99",
+    "dog": "고캠핑 안내상 반려동물 동반 불가.",
+    "car": "기장 일광의 지정 카라반 11면. 개인 캠핑카·텐트 반입은 미확인.",
+    "tip": "카라반 11면은 시설 규모이며 개인 카라반 허용을 뜻하지 않는다.",
+    "links": [
+      [
+        "한국관광공사 고캠핑",
+        "https://www.gocamping.or.kr/bsite/camp/info/read.do?c_no=2820"
+      ]
+    ],
+    "checked": "2026-12-29"
+  },
+  {
+    "key": "30",
+    "name": "초원숲속글램핑",
+    "kind": "금지",
+    "slug": "places-campsites--busan",
+    "label": "부산",
+    "id": "1bf79778-b652-4e53-86a2-346ff46c6fb5",
+    "dog": "반려동물 출입 불가.",
+    "car": "개인 캠핑카·텐트 반입은 미확인.",
+    "tip": "정관 병산1길 18의 초원숲속야영장과 같은 곳이다.",
+    "links": [
+      [
+        "한국관광공사 고캠핑",
+        "https://www.gocamping.or.kr/bsite/camp/info/read.do?c_no=7065"
+      ],
+      [
+        "캠핑톡 예약처",
+        "https://www.campingtalk.me/booking/camp/3521"
+      ]
+    ],
+    "checked": "2026-12-29"
+  },
+  {
+    "key": "31",
+    "name": "부산카라반파크",
+    "kind": "금지",
+    "slug": "places-campsites--busan",
+    "label": "부산",
+    "id": "314c150c-442e-4e3e-bb89-aad311e7bc90",
+    "dog": "반려동물 출입 불가.",
+    "car": "해변의 고정 카라반과 펜션. 개인 캠핑카·텐트 반입은 미확인.",
+    "tip": "기장군 일광면 문동리 72 소재. 고정 카라반은 개인 카라반 자리와 다르다.",
+    "links": [
+      [
+        "한국관광공사 고캠핑",
+        "https://www.gocamping.or.kr/bsite/camp/info/read.do?c_no=2597"
+      ]
+    ],
+    "checked": "2026-12-29"
+  },
+  {
+    "key": "32",
+    "name": "만석꾼 캠핑장",
+    "kind": "금지",
+    "slug": "places-campsites--busan",
+    "label": "부산",
+    "id": "fa340539-6df2-49a2-822e-91bb8cea5f43",
+    "dog": "반려동물 출입 불가.",
+    "car": "개인 캠핑카·텐트 반입은 미확인.",
+    "tip": "고캠핑의 주소 표기는 기장군 장안읍 월내4길 56-17이다.",
+    "links": [
+      [
+        "한국관광공사 고캠핑",
+        "https://www.gocamping.or.kr/bsite/camp/info/read.do?c_no=1030"
+      ]
+    ],
+    "checked": "2026-12-29"
+  }
+]
