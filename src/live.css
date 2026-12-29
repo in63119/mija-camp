@@ -1,0 +1,72 @@
+/* 하단 자료 상태. 문구와 버튼이 바뀌어도 주변이 밀리지 않게 자리를 미리 잡는다. */
+.live {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 20px;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-left: 4px solid #74ab52;
+  border-radius: 12px;
+  background: #fffdf4;
+  color: #304f42;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: left;
+}
+.live[data-tone='wait'] {
+  border-left-color: #9aa89f;
+}
+.live[data-tone='warn'] {
+  border-left-color: #cf622f;
+}
+.live[data-tone='new'] {
+  border-left-color: #e3a92f;
+}
+.live-copy {
+  min-height: 8em;
+}
+.live p {
+  margin: 0;
+}
+.live-copy b {
+  display: block;
+  font-size: 14px;
+}
+.live-actions {
+  display: flex;
+  gap: 8px;
+}
+.live-actions button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--pine);
+  border-radius: 10px;
+  color: var(--pine);
+  font-size: 13px;
+  font-weight: 700;
+}
+.live-actions [data-do='live-apply'] {
+  color: #fffdf4;
+  background: var(--pine);
+}
+.live-actions .is-off {
+  visibility: hidden;
+}
+.live-actions button:focus-visible {
+  outline: 3px solid #cf622f;
+  outline-offset: 2px;
+}
+@media (max-width: 650px) {
+  .live {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .live-copy {
+    min-height: 10em;
+  }
+  .live-actions {
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+  }
+}

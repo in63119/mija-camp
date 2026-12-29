@@ -1,0 +1,195 @@
+// MIJA_LIVE=1로 만든 화면에서만 쓴다. 공개 파일을 읽기만 하고 사용자 값은 보내지 않는다.
+import { FEED_URL, INTERVAL, STALE, isStale, parseFeed, pinsOf, relation } from './live-feed.mjs'
+import { kst } from './provenance.mjs'
+
+const SLOW = 2_000
+const LIMIT = 12_000
+const AGAIN = 60_000 // 탭을 자주 오가도 실패한 조회를 연달아 반복하지 않는다
+const MAX_LENGTH = 4_000_000
+
+/** 조회 순서와 시간 제한을 맡는다. 화면은 onChange(state)에서 그린다. */
+export function monitor({
+  parse,
+  onChange,
+  fetchImpl = (...args) => fetch(...args),
+  online = () => navigator.onLine !== false,
+}) {
+  const state = { phase: 'loading', slow: false, error: '', manual: false, feed: null }
+  let turn = 0
+  let started = 0
+  let controller
+  let timers = []
+  const clear = () => {
+    timers.forEach(clearTimeout)
+    timers = []
+  }
+  function settle(patch) {
+    turn++ // 이 뒤에 오는 응답은 버린다
+    clear()
+    Object.assign(state, { slow: false, error: '' }, patch)
+    // 오래됐다고 알리기 전에 한 번 더 확인한다.
+    const left = state.feed ? Date.parse(state.feed.checked) + STALE - Date.now() : 0
+    timers.push(setTimeout(() => check(), left > 0 ? Math.min(INTERVAL, left + 1_000) : INTERVAL))
+    onChange(state)
+  }
+  async function check({ manual = false } = {}) {
+    const mine = ++turn
+    controller?.abort()
+    clear()
+    started = Date.now()
+    if (!online()) return settle({ phase: 'error', error: 'offline', manual })
+    const request = (controller = new AbortController())
+    Object.assign(state, { phase: 'loading', slow: false, error: '', manual })
+    timers.push(
+      setTimeout(() => {
+        state.slow = true
+        onChange(state)
+      }, SLOW),
+      setTimeout(() => {
+        settle({ phase: 'error', error: 'timeout' })
+        request.abort()
+      }, LIMIT),
+    )
+    onChange(state)
+    let feed
+    try {
+      const response = await fetchImpl(FEED_URL, {
+        method: 'GET',
+        cache: 'no-store',
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+        redirect: 'error',
+        signal: request.signal,
+      })
+      if (!response.ok) throw new Error('unavailable')
+      const body = await response.text()
+      if (mine !== turn) return
+      if (body.length > MAX_LENGTH) throw new Error('too large')
+      feed = parse(JSON.parse(body))
+    } catch {
+      if (mine === turn) settle({ phase: 'error', error: online() ? 'failed' : 'offline' })
+      return
+    }
+    // 중간 캐시가 이미 본 것보다 오래된 파일을 줄 수 있다.
+    const known = state.feed
+    if (known && Date.parse(feed.checked) < Date.parse(known.checked)) feed = known
+    settle({ phase: 'done', feed })
+  }
+  // 오래 닫아 둔 탭으로 돌아왔을 때. 확인한 지 얼마 안 됐으면 아무것도 하지 않는다.
+  function resume() {
+    if (state.phase === 'loading') return
+    const age = Date.now() - started
+    const urgent = state.phase === 'error' || isStale(state.feed)
+    if (age >= (urgent ? AGAIN : INTERVAL)) check()
+  }
+  return { state, check, resume }
+}
+
+const errors = {
+  offline: ['오프라인이에요', '연결되면 자동으로 다시 확인해요. 화면의 자료는 그대로예요.'],
+  timeout: ['응답이 없어 확인을 멈췄어요', '화면의 자료는 그대로예요. 잠시 뒤 다시 확인해 주세요.'],
+  failed: ['최신 자료를 불러오지 못했어요', '화면의 자료는 그대로예요. 잠시 뒤 다시 확인해 주세요.'],
+}
+const results = {
+  ok: ['최신 자료까지 확인했어요', ''],
+  pending: ['이번 주 측정을 기다리고 있어요', '마지막으로 완성된 자료를 보여 드려요.'],
+  failed: ['최근 자동 수집에 실패했어요', '마지막으로 성공한 자료를 보여 드려요.'],
+}
+
+/** 상태 문구. say는 화면 읽기 도구에 알릴 말이며, 조용히 끝난 자동 확인에는 비운다. */
+export function describe({ phase, slow, error, manual, feed }, offered = false, now = Date.now()) {
+  const make = (tone, [title, detail], aloud = true) => ({ tone, title, detail, say: aloud ? title : '' })
+  if (phase === 'loading')
+    return slow
+      ? make('wait', ['확인이 늦어지고 있어요', '화면의 자료는 그대로 볼 수 있어요.'])
+      : make('wait', ['최신 자료를 확인하고 있어요', ''], false)
+  if (phase === 'error') return make('warn', errors[error])
+  if (offered) return make('new', ['새 자료가 도착했어요', '보던 화면은 그대로예요. 원할 때 적용하세요.'])
+  if (isStale(feed, now))
+    return make('warn', ['자동 수집이 늦어지고 있어요', '8시간 넘게 새 확인 기록이 없어요. 저장된 자료를 보여 드려요.'])
+  return make(feed.state === 'ok' ? 'ok' : 'warn', results[feed.state], manual || feed.state !== 'ok')
+}
+
+/**
+ * canReplace(): 처음 연 기본 홈이라 새 자료로 바로 바꿔도 되는지.
+ * replace(feed, auto): 자료와 화면을 바꾼다. auto면 초점과 스크롤을 건드리지 않는다.
+ */
+export function startLive({ data, canReplace, replace }) {
+  const $ = (id) => document.getElementById(id)
+  const applyButton = document.querySelector('#live [data-do=live-apply]')
+  const pins = pinsOf(data.answers)
+  let offered = null
+  let touched = false
+  const touch = (e) => {
+    // 안쪽 목록의 스크롤은 프로그램이 움직인 것일 수 있다. 직접 움직였다면 다른 이벤트가 먼저 온다.
+    if (e.type !== 'scroll' || e.target === document) touched = true
+  }
+  for (const type of ['pointerdown', 'touchstart', 'wheel', 'keydown', 'click', 'input', 'change', 'scroll'])
+    window.addEventListener(type, touch, { capture: true, passive: true })
+  const untouched = () => {
+    const active = document.activeElement
+    return !touched && window.scrollY < 1 && (!active || active === document.body) && canReplace()
+  }
+
+  const write = (id, text) => {
+    if ($(id).textContent !== text) $(id).textContent = text
+  }
+  function render(state) {
+    const { tone, title, detail, say } = describe(state, Boolean(offered))
+    $('live').dataset.tone = tone
+    write('live-title', title)
+    write('live-detail', detail)
+    const times = state.feed
+      ? [`최근 확인 ${kst(state.feed.checked)}`, `마지막 성공 ${kst(state.feed.captured)}`]
+      : [`저장 자료 ${kst(data.captured) ?? '시각 기록 없음'}`]
+    write('live-time', [...times, '6시간마다 자동 확인'].join(' · '))
+    write('live-say', say)
+    // 자리를 비워 두고 보이기만 바꿔 주변이 밀리지 않게 한다.
+    applyButton.classList.toggle('is-off', !offered)
+    applyButton.disabled = !offered
+  }
+  function use(feed) {
+    // 요약이 지난 자료를 '이번 주'라고 부르지 않게 한다. 다음에 화면을 그릴 때 반영된다.
+    const state = feed.state === 'ok' && isStale(feed) ? 'pending' : feed.state
+    data.refresh = { state, attempted: feed.checked }
+  }
+  function accept(feed) {
+    offered = null
+    const kind = relation(data, feed)
+    if (kind === 'behind') return
+    if (kind === 'new' && !untouched()) {
+      offered = feed
+      return
+    }
+    use(feed)
+    if (kind === 'new') replace(feed, true)
+    else if (Date.parse(feed.captured) > Date.parse(data.captured)) data.captured = feed.captured
+  }
+
+  const feeds = monitor({
+    parse: (value) => parseFeed(value, pins),
+    onChange(state) {
+      if (state.phase === 'done') accept(state.feed)
+      render(state)
+    },
+  })
+  window.addEventListener('online', () => feeds.check())
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) feeds.resume()
+  })
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) feeds.check()
+  })
+  feeds.check()
+  return {
+    retry: () => feeds.check({ manual: true }),
+    apply() {
+      if (!offered) return
+      const feed = offered
+      offered = null
+      use(feed)
+      replace(feed, false)
+      render(feeds.state)
+    },
+  }
+}

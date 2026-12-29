@@ -126,6 +126,15 @@ function create(data, route = {}) {
   const focus = options.find((c) => c.id === route.id) || options[0]
   return { week, slug, model, row, options, slugs, focus }
 }
+// If the latest GPT answer changes, show a real measurement that contains the port.
+export function homeRoute({ answers, camps, weeks }) {
+  const port = camps.find((c) => c.key === '01' && c.slug === busan)
+  const local = answers.filter((a) => a.slug === busan)
+  const mentions = local.filter((a) => a.places.some((p) => p.id === port.id))
+  const row = mentions.find((a) => a.week === weeks[0] && a.model === gpt) ||
+    mentions[0] || local.find((a) => a.places.length) || local[0]
+  return { slug: busan, model: row.model, week: row.week, id: mentions.length ? port.id : null }
+}
 function gearSwitch(profile) {
   return `<div class="gears" role="group" aria-label="장비">${['camper', 'tent'].map((x) => button('gear:' + x, ico(x) + (x === 'camper' ? (profile.vehicle === 'caravan' ? '카라반' : '캠핑카') : '텐트'), '', '', 'aria-pressed="' + (x === profile.gear) + '"')).join('')}</div>`
 }

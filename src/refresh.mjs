@@ -2,17 +2,13 @@ import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, rmdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { kstSunday } from './live-feed.mjs'
+
+export { kstSunday } // 브라우저에서도 쓰므로 정의는 live-feed.mjs에 있다
 
 const HOUR = 3_600_000
 const MAX_WAIT = 12 * HOUR
 const SIGNALS = { SIGINT: 130, SIGTERM: 143, SIGHUP: 129 }
-
-/** date가 속한 주의 KST 일요일(YYYY-MM-DD). */
-export function kstSunday(date) {
-  const kst = new Date(date.getTime() + 9 * HOUR)
-  kst.setUTCDate(kst.getUTCDate() - kst.getUTCDay())
-  return kst.toISOString().slice(0, 10)
-}
 
 export function pathsOf(root) {
   const base = resolve(root)

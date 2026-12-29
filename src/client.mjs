@@ -4,6 +4,8 @@ import { busan, summarize, comparisonPair } from './evidence.mjs'
 import { compareProofs, compareReadout, notebook } from './notebook.mjs'
 import { layout, mountCard, gearName } from './postcard.mjs'
 import { landscape } from './landscape.mjs'
+import { startLive } from './live-client.mjs'
+import { relocate } from './live-feed.mjs'
 import { nearBack, nearby, nearCard } from './near.mjs'
 import { evaluate } from './rules.mjs'
 import { personal } from './personal.mjs'
@@ -25,6 +27,7 @@ import {
   button,
   link,
   create,
+  homeRoute,
   nav,
   workspace,
   gearSwitch,
@@ -233,6 +236,31 @@ function change(args, focus = true, number = null, from = null) {
   view = create(data, args)
   pitch = number ?? firstPitch(view.focus)
   redraw({ focus })
+}
+const onHomePage = () => JSON.stringify(data.route) === JSON.stringify(data.home)
+// 새 측정 자료로 바꾼다. 조건과 저장값은 그대로 두고, 보던 장소와 자리는 찾을 수 있으면 지킨다.
+function replaceData({ weeks, answers, captured }, auto) {
+  const home = onHomePage()
+  const latest = data.weeks[0]
+  Object.assign(data, { weeks, answers, captured })
+  const move = (route) => relocate(data, latest, route)
+  data.home = homeRoute(data)
+  if (home) data.route = data.home
+  else if (data.route.id) data.route = move(data.route) ?? { slug: data.route.slug }
+  if (auto) {
+    view = initialView()
+    pitch = firstPitch(view.focus)
+    return redraw({ quiet: true })
+  }
+  const { slug, week, model, focus } = view
+  const kept = move({ slug, week, model, id: focus?.id })
+  view = create(data, kept ?? { slug, week, model })
+  if (!kept) {
+    pitch = firstPitch(view.focus)
+    onlyCandidates = false
+  }
+  away = away && move(away)
+  redraw({ focus: true })
 }
 let releaseCard
 function discardCard() {
@@ -463,7 +491,7 @@ document.addEventListener(
     }
     const edges = dialog.open && tapEdges[overlay]
     const boundary =
-      e.target.closest('[data-do="history"],[data-do="notes"],[data-do="personal"],[data-do="news"],[data-do^="near-"],[data-do^="soldout-"],#soldout-title,#near-title,.near-jump,.to-seven') ||
+      e.target.closest('[data-do="live-apply"],[data-do="history"],[data-do="notes"],[data-do="personal"],[data-do="news"],[data-do^="near-"],[data-do^="soldout-"],#soldout-title,#near-title,.near-jump,.to-seven') ||
       (edges && (e.target === dialog || e.target.closest(edges)))
     // 버튼을 누른 자리에 예약 링크가 나타나거나, 새 탭 링크를 두 번 누를 수 있다.
     // 이때는 같은 자리의 링크만 막는다.
@@ -892,6 +920,12 @@ document.addEventListener('click', (e) => {
   if (!target) return
   const [key, val] = target.dataset.do.split(':')
   switch (key) {
+    case 'live-apply':
+      live?.apply()
+      break
+    case 'live-retry':
+      live?.retry()
+      break
     case 'memory-close':
       tell('')
       $('right').focus({ preventScroll: true })
@@ -1148,3 +1182,8 @@ if (consent) {
 
 // Do not offer a live action while the static document is still arriving.
 document.querySelector('.to-seven')?.removeAttribute('disabled')
+
+// build.mjs가 __LIVE__를 상수로 바꾼다. 기본 빌드에서는 false라 조회 코드가 빠진다.
+const live = __LIVE__
+  ? startLive({ data, canReplace: () => !dialog.open && onHomePage(), replace: replaceData })
+  : null

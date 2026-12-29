@@ -3,7 +3,9 @@ import { join } from 'node:path'
 import { publicReferences } from './references.mjs'
 import { buildSync } from 'esbuild'
 import { acquire, commit, pathsOf, recover } from './refresh.mjs'
-import { create, initial, nav, workspace, esc, busan, gpt } from './view.mjs'
+import { pinsOf } from './live-feed.mjs'
+import { kst } from './provenance.mjs'
+import { button, create, homeRoute, initial, nav, workspace, esc } from './view.mjs'
 const text = (p) => readFileSync(p, 'utf8')
 const args = process.argv.slice(2)
 const staged = args.length > 0
@@ -26,24 +28,29 @@ if (
   throw Error('응답 또는 시설 데이터 누락')
 // A failed refresh may build from a snapshot written by an older version.
 for (const row of answers) row.citations = publicReferences(row.citations)
+// MIJA_LIVE=1일 때만 공개 자료를 조회한다. 기본 빌드에는 조회 코드가 들어가지 않는다.
+const live = process.env.MIJA_LIVE === '1'
+if (live) {
+  pinsOf(answers) // 고정 ID가 없으면 화면에서 새 자료를 검증할 수 없다
+  delete data.refresh // 로컬 갱신 상태 대신 공개 자료의 상태를 쓴다
+}
 const js = buildSync({
   entryPoints: ['src/client.mjs'],
+  define: { __LIVE__: String(live) },
   bundle: true,
   write: false,
   minify: true,
   format: 'iife',
   platform: 'browser',
 }).outputFiles[0].text
-const css = ['screen', 'motion', 'postcard', 'welcome', 'notebook', 'personal', 'weekly', 'provenance']
+const css = ['screen', 'motion', 'postcard', 'welcome', 'notebook', 'personal', 'weekly', 'provenance', ...(live ? ['live'] : [])]
   .map((name) => text('src/' + name + '.css'))
   .join('\n')
-// If the latest GPT answer changes, show a real measurement that contains the port.
-const port = camps.find((c) => c.key === '01' && c.slug === busan)
-const local = answers.filter((a) => a.slug === busan)
-const mentions = local.filter((a) => a.places.some((p) => p.id === port.id))
-const homeRow = mentions.find((a) => a.week === weeks[0] && a.model === gpt) ||
-  mentions[0] || local.find((a) => a.places.length) || local[0]
-const home = { slug: busan, model: homeRow.model, week: homeRow.week, id: mentions.length ? port.id : null }
+const home = homeRoute(data)
+const status = live
+  ? `<section id="live" class="live" data-tone="wait" aria-label="자료 자동 확인"><div class="live-copy"><p><b id="live-title">저장된 자료예요</b> <span id="live-detail"></span></p><p id="live-time">저장 자료 ${kst(data.captured) ?? '시각 기록 없음'}</p></div>
+ <div class="live-actions">${button('live-apply', '새 자료 적용', 'is-off', '', 'disabled')}${button('live-retry', '다시 확인')}</div><div class="sr" id="live-say" role="status"></div></section>`
+  : ''
 const profile = initial()
 const site = process.env.SITE_URL ? new URL(process.env.SITE_URL).origin : null
 const coverPath = (path) => 'covers/' + (path ? path.slice(0, -1).replaceAll('/', '-') : 'home') + '.png'
@@ -59,7 +66,7 @@ function page(route, path, title) {
  <meta name="description" content="${esc(desc)}"><meta property="og:image" content="${esc(cover)}"><meta property="og:title" content="${esc(title)} · 미자는 7번까지"><meta property="og:description" content="${esc(desc)}"><style>${css}</style></head>
  <body id="top"><div id="mast">${nav(profile, camps.length)}</div>
  <main>${workspace(data, view, profile, pitch, false)}</main>
- <footer>미자는 7번까지　·　규정 확인 2026.12.28~29·　예약 가능 여부는 공식 예약처에서 확인하세요.
+ <footer>${status}미자는 7번까지　·　규정 확인 2026.12.28~29·　예약 가능 여부는 공식 예약처에서 확인하세요.
  <details><summary>질문과 캠핑장별 바로가기</summary><div><a href="${base}camping/index.html">캠핑 카테고리</a>${[...new Set(camps.map((x) => x.slug))].map((s) => `<a href="${base}q/${s}/index.html">${camps.find((c) => c.slug === s).label} 질문</a>`).join('')}${camps
    .filter((x) => rowFor(x))
    .map((x) => `<a href="${base}camp/${x.key}/index.html">${esc(x.name)}</a>`)
