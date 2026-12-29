@@ -117,6 +117,8 @@ body:has(.bay) nav button.current::after { height: 4px; border-radius: 4px 4px 0
 @media (max-width: 479px) and (min-height: 600px) {
   body:has(.bay) main, body:has(.bay) .top { width: 94%; }
   .bay .control { right: 8px; left: auto; }
+  /* 오른쪽의 재생·정지 버튼을 둘 다 쓸 때도 새 자료 안내를 바로 누를 수 있다. */
+  .bay .scene > .live-top { left: 7px; right: auto; max-width: calc(100% - 112px); }
   .bay .opening-head strong { font-size: clamp(15px,4.32vw,18px); }
   .bay .comparison .soldout-jump { min-width: 136px; text-align: center; line-height: 34px; }
 }
