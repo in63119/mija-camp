@@ -185,6 +185,132 @@ try {
       await title('자동 수집에 실패')
     })
 
+    const rects = (page) =>
+      page.evaluate(() =>
+        ['.stagehead', '.scene', '#result', '.to-seven'].map((s) => {
+          const { x, y, width, height } = document.querySelector(s).getBoundingClientRect()
+          return [x, y, width, height]
+        }),
+      )
+
+    await scenario('C8 지연은 상단에서도 보이고 화면을 밀지 않는다', same, async ({ page, reply, use, title }) => {
+      await page.goto(SITE)
+      const notice = page.locator('#live-top')
+      assert.equal(await notice.isVisible(), false)
+      const before = await rects(page)
+      await page.clock.fastForward(2_100)
+      await title('확인이 늦어지고')
+      assert.ok(await notice.isVisible())
+      assert.match(await notice.innerText(), /늦어지고[\s\S]*다시 확인/)
+      assert.deepEqual(await rects(page), before)
+      await notice.click()
+      assert.equal(await page.evaluate(() => document.activeElement.dataset.do), 'live-retry')
+      await use(reply(same))
+      await page.waitForFunction(() => document.getElementById('live-time').textContent.includes('최근 확인'))
+      assert.equal(await notice.isVisible(), same.state !== 'ok')
+    })
+
+    await scenario('C1·C8 좁은 첫 화면의 목적, 출처, 안내가 겹치지 않는다', same, async ({ page, reply, use, title }) => {
+      await page.goto(SITE)
+      await use(reply({ ...same, state: 'failed' }))
+      await title('자동 수집에 실패')
+      for (const [width, height] of [
+        [320, 568],
+        [390, 844],
+        [500, 560],
+        [768, 1024],
+      ]) {
+        await page.setViewportSize({ width, height })
+        const problems = await page.evaluate(() => {
+          const box = (s) => document.querySelector(s).getBoundingClientRect()
+          const scene = box('.scene')
+          const parts = ['.scene-source', '#live-top', '.scene .control'].map((s) => [s, box(s)])
+          const found = []
+          if (!box('.purpose').height) found.push('목적 없음')
+          if (document.documentElement.scrollWidth > innerWidth) found.push('가로 넘침')
+          for (const [i, [name, a]] of parts.entries()) {
+            if (!a.height) found.push(name + ' 없음')
+            if (a.left < scene.left - 1 || a.right > scene.right + 1) found.push(name + ' 가로 밖')
+            if (a.top < scene.top - 1 || a.bottom > scene.bottom + 1) found.push(name + ' 세로 밖')
+            for (const [other, b] of parts.slice(i + 1))
+              if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)
+                found.push(name + ' 겹침 ' + other)
+          }
+          return found
+        })
+        assert.deepEqual(problems, [], `${width}×${height}`)
+      }
+    })
+
+    await scenario('C10 같은 자료의 실패 상태를 창과 가정을 둔 채 바로 고친다', same, async ({ page, reply, use, title }) => {
+      await page.goto(SITE)
+      await page.locator('.to-seven').click()
+      await page.locator('#soldout-title').click()
+      await page.locator('[data-do="soldout-example:8"]').click()
+      assert.equal(await page.locator('.soldout-peek').isVisible(), false)
+      assert.equal(await page.locator('.soldout-flow').isVisible(), false)
+      await page.locator('.personal-open').click()
+      const state = () =>
+        page.evaluate(() => ({
+          open: document.getElementById('modal').open,
+          focus: document.activeElement.dataset.do,
+          panel: document.getElementById('modal').scrollTop,
+          example: document.querySelector('[data-do="soldout-example:8"]').getAttribute('aria-pressed'),
+          assumed: document.getElementById('soldout').open,
+        }))
+      const before = await state()
+      assert.deepEqual([before.open, before.example, before.assumed], [true, 'true', true])
+      await use(reply({ ...same, state: 'failed' }))
+      await title('자동 수집에 실패')
+      assert.deepEqual(await state(), before)
+      const notes = await page.locator('.refresh-status').evaluateAll((all) => all.map((el) => el.textContent))
+      assert.ok(notes.length)
+      for (const note of notes) assert.match(note, /갱신 실패.*최근 시도/)
+      assert.match(await page.locator('.news-text').textContent(), /갱신 실패/)
+    })
+
+    await scenario('C10 수집에 실패한 새 자료도 실패를 함께 알린다', next, async ({ page, reply, use, title, weeks }) => {
+      await page.goto(SITE)
+      await page.locator('.to-seven').click()
+      await use(reply({ ...next, state: 'failed' }))
+      await title('새 자료가 도착')
+      assert.match(await page.locator('#live-title').textContent(), /자동 수집은 실패/)
+      assert.match(await page.locator('#live-top').innerText(), /자동 수집은 실패[\s\S]*적용/)
+      assert.match(await page.locator('#answer .refresh-status').textContent(), /갱신 실패.*저장 시각/)
+      assert.deepEqual(await weeks(), data.weeks)
+      await page.locator('#live-top').click()
+      assert.equal(await page.evaluate(() => document.activeElement.dataset.do), 'live-apply')
+    })
+
+    await scenario('뒤처진 자료를 최신이라고 하지 않는다', same, async ({ page, reply, use, title, weeks }) => {
+      const old = structuredClone(same)
+      old.captured = iso(Date.parse(same.captured) - HOUR)
+      old.answers.find((r) => r.places.length).places = []
+      await page.goto(SITE)
+      await use(reply(old))
+      await title('화면보다 오래')
+      assert.doesNotMatch(await page.locator('#live').textContent(), /최신 자료까지/)
+      assert.equal(await page.locator('[data-do=live-apply]').isDisabled(), true)
+      assert.deepEqual(await weeks(), data.weeks)
+    })
+
+    await scenario('만석 비교는 요약 다음, 울산 카드 앞에 있다', same, async ({ page }) => {
+      await page.goto(SITE)
+      await page.locator('.to-seven').click()
+      for (const width of [320, 390, 768, 1280]) {
+        await page.setViewportSize({ width, height: 844 })
+        const [news, soldout, near] = await page.evaluate(() =>
+          ['#reveal > .news', '#reveal > .soldout-wrap', '#reveal > .near'].map((s) => {
+            const { top, bottom, width } = document.querySelector(s).getBoundingClientRect()
+            return { top, bottom, width }
+          }),
+        )
+        assert.ok(news.bottom <= soldout.top + 0.5 && soldout.bottom <= near.top + 0.5, `${width} 순서`)
+        assert.ok(Math.abs(soldout.width - near.width) <= 1, `${width} 너비`)
+      }
+      assert.match(await page.locator('#near-title').innerText(), /다른 지역도 볼까요\? 울산 황방산/)
+    })
+
     await scenario('C11 멈춘 자동 수집 안내', same, async ({ page, reply, use, title }) => {
       await use(reply(same))
       await page.clock.setSystemTime(new Date(Date.parse(same.checked) + 9 * HOUR))

@@ -88,7 +88,7 @@ try {
   console.log('PASS C1 8→7 집계와 기존 순서 유지')
 
   // C2, C3: 근거와 확인 필요. 빠른 두 번 누름에도 펼친 상태를 유지한다.
-  assert.match(await text(p, '.near summary'), /부산항이 만석이라면\? 울산 황방산 차종·전장 확인 필요/)
+  assert.match(await text(p, '.near summary'), /다른 지역도 볼까요\? 울산 황방산 차종·전장 확인 필요/)
   await p.locator('.near summary').dblclick()
   assert.equal(await isOpen(p), true)
   const body = await text(p, '.near-body')

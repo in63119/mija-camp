@@ -51,6 +51,8 @@ const status = live
   ? `<section id="live" class="live" data-tone="wait" aria-label="자료 자동 확인"><div class="live-copy"><p><b id="live-title">저장된 자료예요</b> <span id="live-detail"></span></p><p id="live-time">저장 자료 ${kst(data.captured) ?? '시각 기록 없음'}</p></div>
  <div class="live-actions">${button('live-apply', '새 자료 적용', 'is-off', '', 'disabled')}${button('live-retry', '다시 확인')}</div><div class="sr" id="live-say" role="status"></div></section>`
   : ''
+// 평소에는 숨긴다. 지연, 오류, 새 자료일 때 하단 상태로 가는 바로가기다.
+const notice = live ? button('live-show', '<b></b><span></span>', 'live-top', '', 'id="live-top" hidden') : ''
 const profile = initial()
 const site = process.env.SITE_URL ? new URL(process.env.SITE_URL).origin : null
 const coverPath = (path) => 'covers/' + (path ? path.slice(0, -1).replaceAll('/', '-') : 'home') + '.png'
@@ -64,7 +66,7 @@ function page(route, path, title) {
   const cover = (site ? site + '/' : base) + coverPath(path)
   const html = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#faf8ef"><title>${esc(title)} · 미자는 7번까지</title>
  <meta name="description" content="${esc(desc)}"><meta property="og:image" content="${esc(cover)}"><meta property="og:title" content="${esc(title)} · 미자는 7번까지"><meta property="og:description" content="${esc(desc)}"><style>${css}</style></head>
- <body id="top"><div id="mast">${nav(profile, camps.length)}</div>
+ <body id="top"><div id="mast">${nav(profile, camps.length)}</div>${notice}
  <main>${workspace(data, view, profile, pitch, false)}</main>
  <footer>${status}미자는 7번까지　·　규정 확인 2026.12.28~29·　예약 가능 여부는 공식 예약처에서 확인하세요.
  <details><summary>질문과 캠핑장별 바로가기</summary><div><a href="${base}camping/index.html">캠핑 카테고리</a>${[...new Set(camps.map((x) => x.slug))].map((s) => `<a href="${base}q/${s}/index.html">${camps.find((c) => c.slug === s).label} 질문</a>`).join('')}${camps

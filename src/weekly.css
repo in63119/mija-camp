@@ -886,8 +886,11 @@
   .near {
     margin: 0 14px 10px;
   }
-  #reveal .near {
+  #reveal .soldout-wrap {
     grid-row: 6;
+  }
+  #reveal .near {
+    grid-row: 7;
   }
   .near summary {
     padding: 7px 34px;

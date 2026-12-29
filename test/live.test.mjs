@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import raw from '../data/answers.json' with { type: 'json' }
 import { describe as statusOf, monitor } from '../src/live-client.mjs'
-import { FEED_URL, parseFeed, pinsOf, relation, relocate } from '../src/live-feed.mjs'
+import { FEED_URL, parseFeed, parseSnapshot, pinsOf, relation, relocate } from '../src/live-feed.mjs'
+import { refreshFlag, refreshStatus } from '../src/provenance.mjs'
 import { nextFeed } from '../src/publish-live.mjs'
 
 const HOUR = 3_600_000
@@ -130,6 +132,47 @@ test('화면은 믿을 수 없는 자료를 거부하고 비공개 링크와 모
   feed.answers[0].raw = '원문'
   feed.answers[0].citations = ['javascript:alert(1)', 'https://a.kr/?token=1', 'https://www.busan.go.kr/camp']
   assert.deepEqual(parseFeed(feed, pins), published)
+})
+
+test('C6 실제 원장의 주별 방법론을 그대로 받아들인다', () => {
+  const parsed = parseSnapshot(raw, pinsOf(raw.answers))
+  assert.equal(parsed.answers.length, 168)
+  assert.deepEqual(
+    parsed.weeks.map((week) => [...new Set(parsed.answers.filter((r) => r.week === week).map((r) => r.method))]),
+    [['7.3'], ['7.2'], ['7.1'], ['7.0']],
+  )
+})
+
+test('C6 방법론은 같은 질문과 주 안에서만 같으면 된다', () => {
+  const next = snapshot()
+  for (const row of next.answers.slice(0, 6)) row.method = '8' // 첫 질문의 최신 주
+  assert.equal(parseSnapshot(next, pins).answers[0].method, '8')
+  next.answers[5].method = '7.3'
+  assert.throws(() => parseSnapshot(next, pins), { message: 'invalid feed' })
+  for (const method of ['v7', '7.', '', ' 7.3', '7.3\n', 7.3, null]) {
+    const bad = snapshot()
+    for (const row of bad.answers) row.method = method
+    assert.throws(() => parseSnapshot(bad, pins), { message: 'invalid feed' }, String(method))
+  }
+})
+
+test('C7 공백만 다른 모델과 대소문자만 다른 장소, 겹치거나 뒤집힌 순번을 거부한다', () => {
+  const spaced = snapshot()
+  spaced.answers[0].model += ' '
+  assert.equal(parseSnapshot(spaced, pins).answers[0].model, 'vendor/model-0')
+  spaced.answers[1].model = 'vendor/model-0'
+  assert.throws(() => parseSnapshot(spaced, pins), { message: 'invalid feed' })
+
+  const id = 'abcdef00-0000-4000-8000-000000000001'
+  const withPlaces = (...places) => {
+    const next = snapshot()
+    next.answers[0].places = places.map(([id, rank]) => ({ id, name: '캠핑장', rank }))
+    return () => parseSnapshot(next, pins)
+  }
+  assert.doesNotThrow(withPlaces([id, 1], [uuid(1), 3])) // 빠진 순번은 그대로 둔다
+  assert.throws(withPlaces([id, 1], [id.toUpperCase(), 2]), { message: 'invalid feed' })
+  assert.throws(withPlaces([id, 1], [uuid(1), 1]), { message: 'invalid feed' })
+  assert.throws(withPlaces([id, 2], [uuid(1), 1]), { message: 'invalid feed' })
 })
 
 test('같은 자료, 뒤처진 자료, 새 자료를 구분한다', () => {
@@ -268,4 +311,29 @@ test('상태마다 안내가 있고, 조용한 자동 확인은 읽지 않는다
     assert.equal(statusOf({ ...done, feed: { ...published, state } }, false, now).tone, 'warn')
   for (const error of ['offline', 'timeout', 'failed'])
     assert.ok(statusOf({ ...done, phase: 'error', error }, false, now).say)
+})
+
+test('새 자료를 제안할 때도 수집 실패를 알리고, 뒤처진 자료를 최신이라고 하지 않는다', () => {
+  const now = Date.parse('2026-12-20T08:00:00Z')
+  const done = { phase: 'done', slow: false, error: '', manual: false, feed: published }
+  const failed = { ...done, feed: { ...published, state: 'failed' } }
+  const offer = statusOf(failed, true, now)
+  assert.equal(offer.tone, 'new')
+  assert.match(offer.title, /새 자료가 도착.*자동 수집은 실패/)
+  assert.doesNotMatch(statusOf(done, true, now).title, /실패/)
+  assert.match(statusOf(done, true, now + 9 * HOUR).title, /새 자료가 도착.*늦어지고/)
+  assert.match(statusOf(done, false, now, true).title, /화면보다 오래/)
+  assert.equal(statusOf(failed, false, now, true).tone, 'warn')
+})
+
+test('적용하지 않은 새 자료가 있으면 화면 자료를 마지막 성공이라고 하지 않는다', () => {
+  const attempted = '2026-12-27T08:00:00.000Z'
+  const waiting = { ...seed, refresh: { state: 'offered', attempted, offered: true } }
+  assert.equal(refreshFlag(waiting), '새 자료 있음')
+  assert.match(refreshStatus(waiting), /저장 시각 2026\.12\.20 15:00 KST/)
+  assert.match(refreshStatus(waiting), /최근 시도 2026\.12\.27 17:00 KST/)
+  assert.doesNotMatch(refreshStatus(waiting), /마지막 성공/)
+  const failed = refreshStatus({ ...seed, refresh: { state: 'failed', attempted, offered: true } })
+  assert.match(failed, /갱신 실패/)
+  assert.doesNotMatch(failed, /마지막 성공/)
 })

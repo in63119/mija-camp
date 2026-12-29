@@ -272,7 +272,8 @@ export function presentation(c, profile, pitch, ev, who = dogName(profile)) {
   }
   return { gear, detail: detail.map((text) => named(text, who)), compare }
 }
-// news, after: arrival.mjs의 요약과 availability.mjs의 만석 비교. 순환 import를 피하려고 문자열로 받는다.
+// news: arrival.mjs의 요약. after: 그 바로 뒤에 붙는 만석 비교와 울산 카드.
+// 순환 import를 피하려고 문자열로 받는다.
 function workspace(
   data,
   view,
@@ -292,7 +293,7 @@ function workspace(
     slug === busan
       ? button(
           'personal',
-          `${ico('paw')} <span>부산 답변 ${story.rows.length}건, 우리 개라면?</span>${brief ? '<span class="short-finding">' + brief + '</span>' : ''}${ico('arrow')}`,
+          `${ico('paw')} <span>부산 답변 ${story.rows.filter(({ row }) => row.status === 'ok').length}건, 우리 개라면?</span>${brief ? '<span class="short-finding">' + brief + '</span>' : ''}${ico('arrow')}`,
           'personal-open',
           '',
           'aria-haspopup="dialog"',
@@ -355,17 +356,19 @@ function workspace(
   const context = port
     ? esc(modelName(view.model)) + ' 답변 ' + c.rank + '번째 · GenRank.com'
     : esc(c.label || '장소 확인 필요') + ' · ' + c.rank + '번째 장소'
-  // 첫 화면의 높이를 늘리지 않도록 목적을 출처와 같은 줄에 둔다.
+  // 저장한 조건으로 돌아와도 부산항 8번은 첫 화면이므로 장비나 체중과 상관없이 목적을 적는다.
+  // 첫 화면의 높이를 늘리지 않도록 목적을 출처와 같은 줄에 둔다. 좁은 화면의 출처는 그림 위에 겹친다.
+  const landing = port && pitch === 8
   const lead =
-    compare && pitch === 8
-      ? `<span class="purpose">우리 개와 함께 갈 캠핑 자리를 찾아요</span> <span class="purpose-source">${context}</span>`
+    landing
+      ?`<span class="purpose">우리 개와 함께 갈 캠핑 자리를 찾아요</span> <span class="purpose-source">${context}</span>`
       : context
   const scene = `<section class="stage${port ? ' port' : ''}">
  <div class="stagehead"><div><div class="eyebrow">${ico('pin')} ${lead}</div><h1>${esc(c.name)}</h1></div>
  ${c.key ? button('share', ico('share') + ' 카드 공유', 'card-open') : ''}</div>
  <div class="scene" data-locale="${c.key || '00'}">
  ${named(art(gear, selected?.n, state, c.key), who, esc)}
- <div class="control">${button('replay', ico('reset'), '', named('미자 움직임 다시 보기', who))}${button('motion', ico('pause'), '', '움직임 끄기')}</div>
+ <div class="control">${button('replay', ico('reset'), '', named('미자 움직임 다시 보기', who))}${button('motion', ico('pause'), '', '움직임 끄기')}</div>${landing ? '<span class="scene-source" aria-hidden="true">출처 GenRank.com</span>' : ''}
  </div>
  ${
    compare
@@ -378,13 +381,13 @@ function workspace(
  ${c.key ? facts(c) : publisher({ slug }, week)}`
   if (!port) return left + right(scene + news + entry + more + '</section>')
   if (!compare)
-    return right(scene + news + entry + after + '</section>') + left + `<div class="stage details">${more}</div>`
+    return right(scene + news + after + entry + '</section>') + left + `<div class="stage details">${more}</div>`
   if (pitch === 8)
     return right(scene + news + '</section>') + left + `<div class="stage details">${entry}${more}</div>`
   const booking = `<div class="booking"><span>NOL에서 오토 A7을 찾으세요.</span>${link('NOL에서 날짜 확인', c.links[2][1])}</div>`
   const pair = comparisonPair(story, data.weeks, view.row)
-  const discovery = pair ? reveal(pair, c, booking + opener, who, news) : booking + news + entry
-  return right(scene + discovery + after + '</section>') + left + `<div class="stage details">${more}</div>`
+  const discovery = pair ? reveal(pair, c, booking + opener, who, news + after) : booking + news + after + entry
+  return right(scene + discovery + '</section>') + left + `<div class="stage details">${more}</div>`
 }
 
 export const shortWeek = (week) => week.slice(5).replace('-', '.')

@@ -11,10 +11,12 @@ const portKey = '01'
 const seat = 7
 export const exampleWeights = ['8', '8.1', '10']
 
-// pass: 후보가 남음, check: 미확인 포함, block: 제한만, only: 부산항뿐, silent: 장소 기록 없음
-function leftOf(original, items, matches) {
+// pass: 후보가 남음, check: 미확인 포함, block: 제한만, only: 부산항뿐,
+// unextracted: 답변은 있지만 추출한 장소가 없음, silent: 서비스가 답하지 않음
+function leftOf(row, original, items, matches) {
+  if (row.status !== 'ok') return 'silent'
   if (matches.length) return 'pass'
-  if (!original.length) return 'silent'
+  if (!original.length) return 'unextracted'
   if (!items.length) return 'only'
   return items.some(({ verdict }) => verdict.state === 'check') ? 'check' : 'block'
 }
@@ -24,7 +26,7 @@ export function withoutPort(rows) {
   return rows.map((entry) => {
     const items = entry.items.filter(({ camp }) => camp?.key !== portKey)
     const matches = items.filter(({ verdict }) => verdict.state === 'pass')
-    return { ...entry, items, matches, left: leftOf(entry.items, items, matches) }
+    return { ...entry, items, matches, left: leftOf(entry.row, entry.items, items, matches) }
   })
 }
 
@@ -44,7 +46,7 @@ function pendingOf(rows) {
 export function availability(data, profile) {
   const { rows: original, first, total, unique, answered } = personal(data, profile)
   const rows = withoutPort(original)
-  const tally = { pass: 0, check: 0, block: 0, only: 0, silent: 0 }
+  const tally = { pass: 0, check: 0, block: 0, only: 0, unextracted: 0, silent: 0 }
   for (const { left } of rows) tally[left]++
   const sites = evaluate(portKey, profile, null)
     .sites.filter(({ state }) => state === 'pass')
@@ -82,14 +84,21 @@ const tallyText = {
   check: '미확인 포함',
   block: '제한만',
   only: '부산항만 있었음',
-  silent: '장소 기록 없음',
+  unextracted: '추출된 장소 없음',
+  silent: '답변 없음',
 }
 
-function breakdown({ rows, tally, after }) {
+// 답하지 않은 측정이 있으면 측정 수와 답변 수를 나눠 적는다.
+const countOf = ({ rows, answered }) =>
+  answered === rows.length ? `부산 답변 ${answered}건` : `부산 측정 ${rows.length}건 중 답변 ${answered}건`
+
+function breakdown(state) {
+  const { rows, answered, tally, after } = state
   const kinds = Object.keys(tallyText).filter((kind) => tally[kind])
   const cells = kinds.flatMap((kind) => Array(tally[kind]).fill(`<i class="is-${kind}"></i>`)).join('')
   return `<div class="soldout-cells" aria-hidden="true">${cells}</div>
-    <ul class="soldout-tally" aria-label="부산항을 뺀 답변 ${rows.length}건">${kinds
+    ${answered === rows.length ? '' : `<p>${countOf(state)}</p>`}
+    <ul class="soldout-tally" aria-label="${countOf(state)}, 부산항을 뺀 결과">${kinds
       .map((kind) => `<li><i class="is-${kind}" aria-hidden="true"></i>${tallyText[kind]} <b>${tally[kind]}건</b></li>`)
       .join('')}</ul>
     ${!after && tally.check ? '<p>0건은 확정된 후보가 없다는 뜻이에요. 미확인 장소까지 갈 수 없다고 판단한 것은 아니에요.</p>' : ''}`
@@ -113,7 +122,8 @@ function pendingList(pending) {
   const known = pending.filter(({ camp }) => camp)
   const unknown = pending.filter(({ camp }) => !camp)
   if (!pending.length) return ''
-  return `<h3>예약 전에 확인할 곳</h3>
+  // 원장에 없는 항목에는 예약 서비스처럼 시설이 아닌 이름도 섞여 있어 '곳'으로 세지 않는다.
+  return `<h3>${known.length ? '예약 전에 확인할 곳' : '확인이 필요한 항목'}</h3>
     ${
       known.length
         ? `<ul class="soldout-spots">${known
@@ -126,10 +136,10 @@ function pendingList(pending) {
     }
     ${
       unknown.length
-        ? `<p><b>수칙 미검증 ${unknown.length}곳</b> ${unknown
+        ? `<p><b>수칙을 확인하지 못한 추출 항목 ${unknown.length}개</b>${unknown
             .slice(0, 3)
             .map(({ place }) => esc(place.name))
-            .join(', ')}${unknown.length > 3 ? ' 등' : ''}. 운영사에 먼저 문의하세요.</p>`
+            .join(', ')}${unknown.length > 3 ? ' 등' : ''}. 시설이 아닌 이름도 섞여 있을 수 있어요. 캠핑장이라면 운영사에 먼저 문의하세요.</p>`
         : ''
     }`
 }
@@ -207,16 +217,17 @@ export function soldoutBody(data, profile, { scope = 'port', kg = null } = {}) {
 
 // state: 화면에서 고른 임시 비교. 없으면 접힌 카드다.
 export function soldoutCard(data, profile, state = null) {
-  const { first, total, unique, answered, after } = availability(data, profile)
+  const measured = availability(data, profile)
+  const { first, total, unique, after } = measured
   const step = (label, n, unit) => `<li><small>${label}</small> <b>${n}<i>${unit}</i></b></li>`
-  return `<section class="soldout-wrap" aria-label="답변 읽기와 만석 가정">
-    <p class="soldout-lead">부산 답변 ${answered}건을 우리 개 조건으로 읽으면</p>
-    <ol class="soldout-flow">${step('첫 장소만', first, '건')}${step('전체를 읽으면', total, '건')}${step('서로 다른 후보', unique, '곳')}</ol>
+  return `<section class="soldout-wrap" aria-label="만석 가정과 답변 읽기">
     <details id="soldout" class="soldout"${state ? ' open' : ''}>
       <summary id="soldout-title"><span><b>부산항이 만석이라면?</b> <small>부산항 전체를 뺀 가정 · 후보가 있는 답변</small></span>
         <span class="soldout-peek">${total}건 → <b>${after}건</b></span>${ico('down')}</summary>
       <div id="soldout-body">${soldoutBody(data, profile, state ?? {}).html}</div>
     </details>
+    <p class="soldout-lead">${countOf(measured)}을 우리 개 조건으로 읽으면</p>
+    <ol class="soldout-flow">${step('첫 장소만', first, '건')}${step('전체를 읽으면', total, '건')}${step('서로 다른 후보', unique, '곳')}</ol>
     <p class="sr" role="status" id="soldout-status"></p>
   </section>`
 }

@@ -55,11 +55,13 @@ const refreshes = new Map([
   ['ok', ['갱신 완료', '']],
   ['failed', ['갱신 실패', '이전에 저장한 자료를 보여 드려요. 다음 갱신 후 다시 열어 주세요.']],
   ['pending', ['측정 대기', '새 측정 자료를 기다리고 있어요. 지금은 저장된 자료를 보여 드려요.']],
+  // 새 자료를 받았지만 사용자가 아직 적용하지 않았다.
+  ['offered', ['새 자료 있음', '지금은 이전 자료를 보여 드려요. 화면 맨 아래에서 새 자료를 적용할 수 있어요.']],
 ])
 
 // 접힌 카드에서도 보일 짧은 상태. 알릴 일이 없으면 빈 문자열이다.
 export const refreshFlag = ({ refresh }) =>
-  ['failed', 'pending'].includes(refresh?.state) ? refreshes.get(refresh.state)[0] : ''
+  ['failed', 'pending', 'offered'].includes(refresh?.state) ? refreshes.get(refresh.state)[0] : ''
 
 export function refreshStatus(data, week = data.weeks[0]) {
   const known = refreshes.get(data.refresh?.state)
@@ -68,7 +70,8 @@ export function refreshStatus(data, week = data.weeks[0]) {
   const parts = [
     `표시 주차 ${shortWeek(week)}`,
     week !== latest && `저장된 최신 주차 ${shortWeek(latest)}`,
-    `${known ? '마지막 성공' : '저장 시각'} ${saved}`,
+    // 새 자료가 따로 있으면 화면 자료의 시각은 마지막 성공이 아니다.
+    `${known && !data.refresh.offered ? '마지막 성공' : '저장 시각'} ${saved}`,
     known && `최근 시도 ${kst(data.refresh.attempted) ?? '기록 없음'}`,
     known?.[1],
   ].filter(Boolean)

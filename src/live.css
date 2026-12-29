@@ -1,3 +1,56 @@
+/* 지연, 오류, 새 자료일 때만 그림 왼쪽 위에 겹치는 바로가기. 오른쪽은 움직임 버튼 자리다. */
+.live-top {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  left: 8px;
+  display: block;
+  box-sizing: border-box;
+  max-width: min(300px, calc(100% - 112px));
+  min-height: 44px;
+  padding: 5px 10px;
+  border: 1px solid #9aa89f;
+  border-left: 4px solid #9aa89f;
+  border-radius: 10px;
+  background: #fffdf4;
+  color: #304f42;
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: left;
+  overflow-wrap: anywhere;
+  touch-action: manipulation;
+}
+.live-top[hidden] {
+  display: none;
+}
+.live-top[data-tone='warn'] {
+  border-left-color: #cf622f;
+}
+.live-top[data-tone='new'] {
+  border-left-color: #e3a92f;
+}
+.live-top > * {
+  display: block;
+}
+.live-top:focus-visible {
+  outline: 3px solid #cf622f;
+  outline-offset: 2px;
+}
+/* 그림이 없는 화면에서는 본문 끝에 둔다. */
+#right > .live-top {
+  position: static;
+  max-width: 100%;
+  margin: 12px;
+}
+/* 이 크기에서는 움직임 버튼이 왼쪽 위로 온다. */
+@media (min-width: 480px) and (max-width: 650px) and (max-height: 719px) {
+  .port .live-top {
+    top: 42px;
+    left: 5px;
+    max-width: calc(100% - 10px);
+  }
+}
+
 /* 하단 자료 상태. 문구와 버튼이 바뀌어도 주변이 밀리지 않게 자리를 미리 잡는다. */
 .live {
   display: grid;

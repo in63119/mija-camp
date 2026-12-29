@@ -105,7 +105,7 @@ test('후보·미확인·제한만·부산항뿐·무응답을 따로 센다', (
   )
   Object.assign(data.answers[5], { status: 'empty' })
   const state = availability(data, tent('9'))
-  assert.deepEqual(state.tally, { pass: 1, check: 2, block: 1, only: 1, silent: 1 })
+  assert.deepEqual(state.tally, { pass: 1, check: 2, block: 1, only: 1, unextracted: 0, silent: 1 })
   assert.deepEqual([state.total, state.after, state.answered], [5, 1, 5])
   assert.equal(state.spots[0].place.rank, 2)
   // 수칙을 대조한 곳이 미검증보다 먼저다.
@@ -113,6 +113,39 @@ test('후보·미확인·제한만·부산항뿐·무응답을 따로 센다', (
     state.pending.map(({ place }) => place.id),
     ['id-28', 'id-x1'],
   )
+})
+
+test('실제 원장: 측정 24건에서 무응답 1건과 추출 없음 1건을 나누고 답변은 23건으로 센다', () => {
+  const data = real()
+  const [silent, unextracted] = personal(data, camper).rows
+  Object.assign(silent.row, { status: 'empty', places: [] })
+  unextracted.row.places = []
+  const state = availability(data, camper)
+  assert.deepEqual([state.rows.length, state.answered], [24, 23])
+  assert.deepEqual([state.tally.silent, state.tally.unextracted], [1, 1])
+  assert.equal(
+    Object.values(state.tally).reduce((sum, n) => sum + n, 0),
+    24,
+  )
+  const card = plain(soldoutCard(data, camper))
+  assert.match(card, /부산 측정 24건 중 답변 23건을 우리 개 조건으로/)
+  assert.match(card, /추출된 장소 없음 1건/)
+  assert.match(card, /답변 없음 1건/)
+  const route = personal(data, camper).rows.find(({ items }) => items.some(({ camp }) => camp?.key === '01')).row
+  const view = create(data, { ...route, id: camps[0].id })
+  assert.match(plain(workspace(data, view, camper, 7)), /부산 답변 23건, 우리 개라면/)
+})
+
+test('실제 원장: 수칙을 대조하지 않은 이름은 시설이 아니라 추출 항목으로 센다', () => {
+  const html = plain(soldoutBody(real(), camper).html)
+  assert.match(html, /수칙을 확인하지 못한 추출 항목 15개/)
+  assert.doesNotMatch(html, /미검증 \d+곳/)
+})
+
+test('만석 가정의 전후 답변 수가 읽기 요약보다 먼저 나온다', () => {
+  const html = plain(soldoutCard(real(), camper))
+  const [title, peek, flow] = ['부산항이 만석이라면?', '20건 → 0건', '첫 장소만 7 건'].map((s) => html.indexOf(s))
+  assert.ok(title >= 0 && title < peek && peek < flow, [title, peek, flow].join())
 })
 
 test('중복 장소는 앞선 순번으로 한 번만 세고, 이름이 같아도 ID가 다르면 빼지 않는다', () => {
@@ -192,7 +225,19 @@ test('첫 화면은 목적과 개인화 진입을 보이고 만석 비교는 7�
   const eight = workspace(data, view, camper, 8, true, '', '', false, '<i id="after"></i>')
   assert.match(plain(eight), /우리 개와 함께 갈 캠핑 자리를 찾아요/)
   assert.doesNotMatch(eight, /id="after"/)
+  // 저장한 조건으로 돌아와도 부산항 8번이면 목적과 출처가 남는다.
+  for (const who of [camper, tent('8'), tent('15'), profile('camper', '15')]) {
+    const landing = workspace(data, view, who, 8)
+    assert.match(plain(landing), /우리 개와 함께 갈 캠핑 자리를 찾아요/)
+    assert.match(landing, /class="scene-source"[^>]*>출처 GenRank\.com</)
+  }
   for (const who of [camper, tent('8')])
     assert.match(workspace(data, view, who, 7, true, '', '', false, '<i id="after"></i>'), /id="after"/)
+  // 만석 비교는 요약 바로 다음이다.
+  for (const who of [camper, tent('8'), profile('camper', '15')])
+    assert.match(
+      workspace(data, view, who, 7, true, '<i id="news"></i>', '', false, '<i id="after"></i>'),
+      /<i id="news"><\/i>\s*<i id="after"><\/i>/,
+    )
   assert.match(plain(nav(camper, 32)), /우리 개로 바꾸기 미자 · 11kg/)
 })

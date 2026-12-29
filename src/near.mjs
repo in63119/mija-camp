@@ -142,7 +142,7 @@ export function nearCard(data, profile) {
   const edit = needsVehicle(profile) ? '차종·전장 입력' : '조건 바꾸기'
   const official = ok ? camp.links : camp.links.slice(0, 2)
   return `<details class="near ${ok ? 'is-pass' : 'is-check'}">
-    <summary id="near-title"><span class="near-head"><b>부산항이 만석이라면?</b> 울산 황방산</span> <span class="near-fit">${fit}</span></summary>
+    <summary id="near-title"><span class="near-head"><b>다른 지역도 볼까요?</b> 울산 황방산</span> <span class="near-fit">${fit}</span></summary>
     <div class="near-body">
       <ol class="near-route">
         <li><b>부산항 7번에서 출발</b><p>${carried(profile)} 조건을 그대로 가져가요.</p>${button('soldout-open', `부산에 남은 후보 먼저 보기 ${ico('arrow')}`, 'light')}</li>

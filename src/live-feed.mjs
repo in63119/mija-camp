@@ -52,16 +52,20 @@ function parsePlace(place) {
 
 function parseAnswer(row, pins, weeks) {
   check(isObject(row))
-  const { slug, week, questionId, regionId, method, model, at, status, places, citations } = row
+  const { slug, week, questionId, regionId, method, at, status, places, citations } = row
+  const model = typeof row.model === 'string' ? row.model.trim() : ''
   const pin = pins.get(slug)
   check(pin && pin.questionId === questionId && pin.regionId === regionId)
-  check(weeks.includes(week) && method === '7.3' && isText(model, 120))
+  // 방법론 버전은 주마다 달라질 수 있다. 같은 질문과 주 안의 일치는 parseSnapshot이 본다.
+  check(typeof method === 'string' && /^\d+(?:\.\d+)*$/.test(method))
+  check(weeks.includes(week) && isText(model, 120))
   check(kstSunday(new Date(time(at))) === week)
   check(status === 'ok' || status === 'empty')
   check(Array.isArray(places) && places.length <= 100 && (status === 'ok' || !places.length))
   check(Array.isArray(citations) && citations.length <= 500 && citations.every((c) => typeof c === 'string'))
   const list = places.map(parsePlace)
-  check(new Set(list.map((p) => p.id)).size === list.length)
+  check(new Set(list.map((p) => p.id.toLowerCase())).size === list.length)
+  check(list.every((p, i) => i === 0 || list[i - 1].rank < p.rank))
   return {
     slug, week, questionId, regionId, method, model, at, status,
     places: list,
@@ -85,12 +89,15 @@ export function parseSnapshot(value, pins) {
   check(Array.isArray(answers) && answers.length === weeks.length * QUESTIONS * MODELS)
   const rows = answers.map((row) => parseAnswer(row, pins, weeks))
   const groups = new Map()
-  for (const { slug, week, model } of rows) {
+  for (const { slug, week, model, method } of rows) {
     const key = slug + ' ' + week
-    if (!groups.has(key)) groups.set(key, new Set())
-    groups.get(key).add(model)
+    if (!groups.has(key)) groups.set(key, { method, models: new Set() })
+    const group = groups.get(key)
+    check(group.method === method)
+    group.models.add(model)
   }
-  check(groups.size === weeks.length * QUESTIONS && [...groups.values()].every((g) => g.size === MODELS))
+  check(groups.size === weeks.length * QUESTIONS)
+  check([...groups.values()].every(({ models }) => models.size === MODELS))
   return { weeks: [...weeks], captured, answers: rows }
 }
 

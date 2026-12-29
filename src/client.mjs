@@ -9,6 +9,7 @@ import { relocate } from './live-feed.mjs'
 import { nearBack, nearby, nearCard } from './near.mjs'
 import { evaluate } from './rules.mjs'
 import { personal } from './personal.mjs'
+import { refreshStatus } from './provenance.mjs'
 import {
   exampleAnswer,
   exampleProfile,
@@ -32,12 +33,14 @@ import {
   workspace,
   gearSwitch,
   select,
+  shortWeek,
   stateName,
 } from './view.mjs'
 const $ = (id) => document.getElementById(id)
 const data = JSON.parse($('payload').textContent)
 const initialView = () => create(data, data.route || {})
 let onlyCandidates = false
+let live = null // 공개 자료 조회. 파일 끝에서 시작한다.
 let view = initialView(),
   profile = initial(),
   pitch = firstPitch(view.focus),
@@ -109,8 +112,9 @@ function news() {
   const measured = digest(data, profile)
   const { answered, total, camps, weekly, flag } = measured
   const near = arrived ? nearCard(data, profile) : ''
-  const card = newsCard(data, profile, { arrived, restored, week: view.week, measured }) + near
-  const after = arrived ? soldoutCard(data, profile, soldout) : ''
+  const card = newsCard(data, profile, { arrived, restored, week: view.week, measured })
+  // 부산 안에서 남는 후보를 먼저, 다른 지역을 그다음에 보여 준다.
+  const after = arrived ? soldoutCard(data, profile, soldout) + near : ''
   if (!arrived || flag || !weekly.compared || weekly.excluded || !answered)
     return [card, '', Boolean(near), after]
   // 짧은 화면에서는 비교표를 열기 전에도 답변 수와 실제 장소 수가 구별돼야 한다.
@@ -181,6 +185,7 @@ function redraw({ focus = false, step = false, arrive = false, quiet = false } =
   const nearOpen = document.querySelector('.near')?.open
   $('mast').innerHTML = nav(profile, data.camps.length)
   document.querySelector('main').innerHTML = workspace(data, view, profile, pitch, true, ...news())
+  live?.place()
   if (nearOpen) document.querySelector('.near')?.setAttribute('open', '')
   motion()
   revealPlace()
@@ -261,6 +266,34 @@ function replaceData({ weeks, answers, captured }, auto) {
   }
   away = away && move(away)
   redraw({ focus: true })
+}
+// 화면을 다시 그리지 않고 자료의 시각과 경고 문구만 고친다. 열린 창, 초점, 입력, 만석 가정은 그대로다.
+function syncStatus(cards) {
+  const box = dialog.open ? dialog : document.scrollingElement
+  const anchor = document.elementFromPoint(innerWidth / 2, innerHeight / 2)
+  const top = anchor?.getBoundingClientRect().top
+  const fresh = document.createElement('template')
+  for (const el of document.querySelectorAll('.refresh-status')) {
+    const week = data.weeks.find((w) => el.textContent.includes('표시 주차 ' + shortWeek(w)))
+    fresh.innerHTML = refreshStatus(data, week)
+    const next = fresh.content.firstElementChild
+    if (el.outerHTML === next.outerHTML) continue
+    el.className = next.className
+    el.innerHTML = next.innerHTML
+  }
+  if (cards) {
+    const [card, , , after = ''] = news()
+    fresh.innerHTML = (card ?? '') + after
+    for (const part of ['.news-text', '.near-route > li:nth-child(2)']) {
+      const el = document.querySelector(part)
+      const next = fresh.content.querySelector(part)
+      if (!el || !next || el.innerHTML === next.innerHTML || el.contains(document.activeElement)) continue
+      el.innerHTML = next.innerHTML
+    }
+  }
+  // 위쪽 문구의 길이가 달라져도 보던 내용은 화면의 같은 자리에 둔다.
+  const moved = anchor?.isConnected ? anchor.getBoundingClientRect().top - top : 0
+  if (moved && box.scrollTop > 0) box.scrollTop += moved
 }
 let releaseCard
 function discardCard() {
@@ -491,13 +524,13 @@ document.addEventListener(
     }
     const edges = dialog.open && tapEdges[overlay]
     const boundary =
-      e.target.closest('[data-do="live-apply"],[data-do="history"],[data-do="notes"],[data-do="personal"],[data-do="news"],[data-do^="near-"],[data-do^="soldout-"],#soldout-title,#near-title,.near-jump,.to-seven') ||
+      e.target.closest('[data-do="live-apply"],[data-do="live-show"],[data-do="history"],[data-do="notes"],[data-do="personal"],[data-do="news"],[data-do^="near-"],[data-do^="soldout-"],#soldout-title,#near-title,.near-jump,.to-seven') ||
       (edges && (e.target === dialog || e.target.closest(edges)))
     // 버튼을 누른 자리에 예약 링크가 나타나거나, 새 탭 링크를 두 번 누를 수 있다.
     // 이때는 같은 자리의 링크만 막는다.
     const linksOnly = !boundary && (e.target === dialog || e.target.closest('button,a[target="_blank"]'))
     if (boundary || linksOnly) {
-      const go = e.target.closest('.go-place,.other-go,.soldout-go,.near-go,.near-return,.near-jump')
+      const go = e.target.closest('.go-place,.other-go,.soldout-go,.near-go,.near-return,.near-jump,.live-top')
       notebookTap = tapOf(e, Boolean(linksOnly), Boolean(go))
     }
   },
@@ -905,7 +938,7 @@ document.addEventListener('keydown', (e) => {
     e.key === 'Enter' &&
     e.repeat &&
     e.target.closest(
-      '.skip,.crossing button,.time-trip,.booklet button,[data-do=dismiss],.personal-open,.news-open,.personal button,.personal summary,.personal-return button,.near summary,.near button,.soldout summary,.soldout button,.near-back button,#settings,a[target="_blank"]',
+      '.skip,.crossing button,.time-trip,.booklet button,[data-do=dismiss],.personal-open,.news-open,.personal button,.personal summary,.personal-return button,.near summary,.near button,.soldout summary,.soldout button,.near-back button,[data-do^="live-"],#settings,a[target="_blank"]',
     )
   )
     e.preventDefault()
@@ -925,6 +958,9 @@ document.addEventListener('click', (e) => {
       break
     case 'live-retry':
       live?.retry()
+      break
+    case 'live-show':
+      live?.show()
       break
     case 'memory-close':
       tell('')
@@ -1184,6 +1220,6 @@ if (consent) {
 document.querySelector('.to-seven')?.removeAttribute('disabled')
 
 // build.mjs가 __LIVE__를 상수로 바꾼다. 기본 빌드에서는 false라 조회 코드가 빠진다.
-const live = __LIVE__
-  ? startLive({ data, canReplace: () => !dialog.open && onHomePage(), replace: replaceData })
+live = __LIVE__
+  ? startLive({ data, canReplace: () => !dialog.open && onHomePage(), replace: replaceData, sync: syncStatus })
   : null
