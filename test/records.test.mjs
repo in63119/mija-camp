@@ -4,6 +4,8 @@ import { routeCard, soldoutBody } from '../src/availability.mjs'
 import { nearCard } from '../src/near.mjs'
 import { periodOf, provenance, recordSource } from '../src/provenance.mjs'
 import { initial, source } from '../src/view.mjs'
+import { create, workspace } from '../src/view.mjs'
+import { personalBody } from '../src/personal-view.mjs'
 
 const busan = 'places-campsites--busan'
 const ulsan = 'places-campsites--ulsan'
@@ -196,4 +198,41 @@ test('부산 대안이 확정이 아니면 황방산과 행동 버튼을 근거�
     assert.ok(!order.includes(-1), label)
     assert.deepEqual(order, order.toSorted((a, b) => a - b), label)
   }
+})
+
+test('울산 카드의 수집 기록만 버튼으로 열고 summary는 카드 제목 하나다', () => {
+  const card = nearCard(data, initial())
+  assert.equal(count(card, '<summary'), 1)
+  assert.equal(count(card, '<details'), 1)
+  const toggle = card.match(/<button[^>]*data-do="near-record"[^>]*>/)?.[0]
+  assert.ok(toggle?.includes('aria-expanded="false"'))
+  const id = toggle.match(/aria-controls="([^"]+)"/)[1]
+  assert.ok(card.includes(`<div id="${id}" hidden>`))
+  const other = recordSource('울산', data.answers.filter(({ slug }) => slug === ulsan))
+  assert.ok(other.includes('<details><summary>수집 당시 기록'))
+  assert.ok(!other.includes('near-record'))
+})
+
+test('개인 요약의 답변 수에서 무응답을 뺀다', () => {
+  const answers = data.answers.map((row) =>
+    row.slug === busan && row.week === weeks[3] ? { ...row, status: 'empty', places: [] } : row,
+  )
+  const { html } = personalBody({ ...data, answers }, initial(), { index: 0, example: null })
+  assert.match(html, /personal-basis">[^<]*답변 3건</)
+})
+
+test('보던 장소가 사라진 상태와 원래 빈 답변을 구별한다', () => {
+  const gone = '보던 장소가 새 자료에서 사라졌어요'
+  const none = '이 답변에서 확인할 수 있는 장소가 없어요'
+  const cleared = { ...create(data, { slug: busan }), focus: undefined }
+  const lost = workspace(data, cleared, initial(), null)
+  assert.ok(lost.includes(gone) && lost.includes('다른 장소를 골라 주세요') && !lost.includes(none))
+  const blank = {
+    ...data,
+    answers: data.answers.map((row) =>
+      row.slug === busan && row.week === weeks[0] ? { ...row, places: [] } : row,
+    ),
+  }
+  const empty = workspace(blank, create(blank, { slug: busan }), initial(), null)
+  assert.ok(empty.includes(none) && !empty.includes(gone))
 })

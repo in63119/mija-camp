@@ -131,7 +131,7 @@ export function pageInfo(camps, { type, slug, key }) {
   }
 }
 
-const url = ({ catalog }, path) => esc(catalog.base + path + 'index.html')
+const url = ({ catalog }, path) => esc(catalog.base + path + (catalog.index ?? 'index.html'))
 const campLink = (data, c) => `<a href="${url(data, `camp/${c.key}/`)}">${esc(c.name)}</a>`
 const questionLink = (data, slug, label) => `<a href="${url(data, `q/${slug}/`)}">${label}</a>`
 const chips = (camps) =>

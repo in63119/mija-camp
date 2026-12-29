@@ -21,6 +21,18 @@ GenRank.com API가 기록한 AI 답변의 장소와 순서를 캠핑장 운영 �
 
 [GenRank.com 부산 질문](https://www.genrank.com/ko-kr/q/places-campsites--busan)　·　[전국 애견 질문](https://www.genrank.com/ko-kr/q/campsites-best-general-5)　·　[API 문서](https://www.genrank.com/data/api)
 
+## 첫 장소만 읽으면 무엇을 놓칠까요?
+
+첫 화면의 점선 표를 누르면 같은 조건으로 부산 답변 전체를 다시 읽을 수 있습니다. 기본 예시에서는 첫 장소만 보면 7건, 뒤까지 살피면 20건에 후보가 나옵니다. 같은 시설을 한 번만 세면 부산항 한 곳입니다. 표에서 말하는 13건은 첫 번째만 봤을 때 뒤에 있는 후보를 놓치는 답변 수입니다.
+
+<img src="demo/first.png" width="310" alt="8번에서 멈춘 미자와 첫 장소, 전체 목록, 중복을 뺀 후보를 비교한 화면"> <img src="demo/routes.png" width="310" alt="15kg 소형 개조 캠핑카 조건에서 황방산 101번으로 이어지는 안내">
+
+**출처를 따라가 보세요.** [부산](https://www.genrank.com/ko-kr/q/places-campsites--busan#model-answers)과 [울산](https://www.genrank.com/ko-kr/q/places-campsites--ulsan#model-answers)은 다른 질문입니다. 각 원문은 최신 에디션을 엽니다. 서비스 이름 아래 ‘답변 전문 보기’를 누르면 됩니다. 과거 기록은 앱의 ‘수집 당시 기록’에서 주 시작일, 한국 시각, 모델, 방법론과 추출된 장소 순서로 대조할 수 있습니다. 등장 순서는 AI가 이름을 꺼낸 순서입니다. 동반 가능 여부는 별도의 시설 자료를 적용해 판정합니다.
+
+**조건을 먼저 바꿔도 됩니다.** 8번에서 15kg을 입력하면 부산항은 제한됩니다. 울산의 경우 승용·승합·포터 개조형 5.49m를 넣으면 101번, 버스·트럭 개조형 5.5m를 넣으면 111번을 먼저 엽니다. 7번을 거쳐 입력해도 같은 번호가 나오고, 돌아갈 때는 출발한 자리를 복원합니다. 차량 안에서의 반려견 숙박 등은 해당 시설의 상세 수칙을 확인하세요.
+
+[32곳 규정 목차](https://dubu-camp-play.vercel.app/camping/) · [울산 질문의 주별 측정](https://dubu-camp-play.vercel.app/q/places-campsites--ulsan/) · [황방산 생태야영장](https://dubu-camp-play.vercel.app/camp/17/) · [사이트맵](https://dubu-camp-play.vercel.app/sitemap.xml)
+
 ## 부산항이 만석이라면
 
 7번에서 **부산항이 만석이라면?**을 펼치면 두 가지 상황을 가정할 수 있습니다. 실제 마감 정보는 조회하지 않습니다.
@@ -103,7 +115,9 @@ npm start
 
 ### 공개 사이트
 
-- `.github/workflows/refresh.yml`은 한국 시각 03·09·15·21시 17분에 실행하도록 예약한 작업입니다. [GitHub의 예약 실행](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)은 지연될 수 있습니다. 실제 성공 여부와 실행 시각은 위 기록에서 확인할 수 있습니다.
+- `.github/workflows/refresh.yml`은 한국 시각 03·09·15·21시 17분에 실행하도록 예약한 작업입니다. [GitHub의 예약 실행](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)은 지연될 수 있습니다. 90분 뒤에는 같은 구간의 시도 기록을 다시 읽습니다. 이전 기록이 그 구간보다 오래된 경우에만 수집합니다. 실패가 공개된 경우에는 마지막 정상 자료를 유지하고 다음 구간에 다시 시도합니다.
+- 로컬 보조 작업은 선택 사항입니다. 운영자의 Mac에서 매시 19분, 한 시간 이상 갱신이 밀렸을 때 실행 중인 수집과 공개 기록을 확인합니다. 요청 후 응답을 잃으면 같은 구간에 다시 보내지 않습니다. 수집 정책은 [watch.mjs](ops/watch.mjs)에 있습니다. 인증과 실행을 담당하는 개인 설정은 배포하지 않습니다. Mac이 잠들어 있거나 로그아웃 상태라면 보완이 늦어질 수 있습니다.
+- 실행 목록에는 확인만 마친 작업도 표시됩니다. 실제 수집은 [공개 기록](https://github.com/in63119/mija-camp/commits/live/)의 `checked`와 `state`를 함께 확인하세요. `captured`는 표시 데이터의 수집 시각입니다.
 - GitHub Actions 비밀값 `GENRANK_API_KEY`로 수집하고 [live 브랜치의 latest.json](https://github.com/in63119/mija-camp/blob/live/latest.json)에 검증한 4주치 공개 필드와 시도·성공 시각, 상태를 기록합니다. 수집 오류 시 기존 정상 데이터를 유지합니다. 모든 질문과 서비스가 갖춰지기 전에 일부 주만 교체하지 않습니다.
 - `MIJA_LIVE=1 SITE_URL=https://dubu-camp-play.vercel.app npm run build`로 만든 페이지는 내장 자료를 먼저 보여 주고 GitHub의 공개 JSON을 읽습니다. 조회할 때 반려견 정보나 선택값을 보내지 않습니다. 네트워크가 끊기면 화면에 남은 자료의 시점과 다시 확인하는 방법을 안내합니다. 데이터 확인과 별개로 시설 수칙, 공유 이미지, 정적 HTML을 바꾸려면 새 빌드가 필요합니다.
 
@@ -133,6 +147,7 @@ npm run qa
 ```sh
 MIJA_LIVE=1 npm run build
 node test/live-browser.mjs
+node test/restore-live.mjs
 ```
 
 ## 제작과 출처

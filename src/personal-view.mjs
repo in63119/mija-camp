@@ -170,7 +170,7 @@ export function personalBody(data, profile, { index, example, weekly, from }) {
     }</div>
   </div>
   <div class="personal-summary">
-    <p class="hint personal-basis">반려견 조건 없이 물은 부산 캠핑장 답변 ${rows.length}건</p>
+    <p class="hint personal-basis">반려견 조건 없이 물은 부산 캠핑장 답변 ${answered}건</p>
     <div class="personal-score">
       <p class="score-first"><small>첫 장소만 보면</small> <b>${first}</b>건</p>${ico('arrow')}
       <p class="score-total"><small>끝까지 읽으면</small> <b>${total}</b>건</p>

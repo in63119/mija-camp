@@ -54,6 +54,7 @@ let view = initialView(),
   resume = false, // 조건 편집을 마치면 개인 모달로 돌아간다
   fromNear = false, // 조건 편집을 마치면 돌아갈 울산 결과의 요소 ID
   away = null, // 울산이나 다른 후보로 떠나기 전에 보던 부산 답변의 경로와 자리 번호
+  unselected = false, // 보던 시설이 모두 사라져 장소를 비워 둔 상태. 사용자가 다시 고르면 끝난다.
   soldout = null, // 만석 가정의 임시 상태 { scope, kg, key }. 프로필과 저장값에는 쓰지 않는다.
   memory = { state: 'empty', raw: null, profile: null }, // 이 탭이 마지막으로 확인한 저장값
   consent = false, // 이 탭이 저장값을 따르고 고쳐도 되는지
@@ -262,6 +263,7 @@ function redraw({ focus = false, step = false, arrive = false, quiet = false } =
 // from: 울산 카드, 만석 비교, 개인 모달의 후보로 떠날 때만 넘긴다. 다른 경로로 옮기면 복귀 정보도 버린다.
 function change(args, focus = true, number = null, from = null) {
   away = from
+  unselected = false
   onlyCandidates = false
   view = args === data.route ? initialView() : create(data, args)
   pitch = number ?? firstPitch(view.focus)
@@ -307,16 +309,18 @@ function replaceData({ weeks, answers, captured }, auto) {
   drawCatalog()
   if (auto) {
     away = null
+    unselected = false
     view = initialView()
     pitch = firstPitch(view.focus)
     return redraw({ quiet: true })
   }
   const { slug, week, model, focus } = view
-  const own = camp && slug === pageSlug && (!focus || focus.id === pageId)
+  const own = !unselected && camp && slug === pageSlug && (!focus || focus.id === pageId)
   const kept = own && !focus ? null : move({ slug, week, model, id: focus?.id })
   const back = relocateBack(data, latest, away)
   // 대안과 떠나온 부산항이 모두 사라졌으면 장소를 고르지 않은 채 둔다. 다음 갱신에서도 대신 고르지 않는다.
-  const unselected = !own && (kept ? !focus && view.options.length > 0 : Boolean(away) && !back)
+  // 새 답변의 장소가 비어 있어도 이 상태를 기억한다. 처음부터 비어 있던 답변은 해당하지 않는다.
+  unselected ||= !own && !kept && Boolean(away) && !back
   if (!kept && back) view = create(data, back)
   else view = own && !kept ? initialView() : create(data, kept ?? { slug, week, model })
   if (unselected) view.focus = undefined
@@ -1139,6 +1143,13 @@ document.addEventListener('click', (e) => {
       const move = nearby(data, profile)?.move
       if (!move) break
       change(move.route, true, move.n, origin())
+      break
+    }
+    case 'near-record': {
+      const records = $(target.getAttribute('aria-controls'))
+      records.hidden = !records.hidden
+      target.setAttribute('aria-expanded', String(!records.hidden))
+      target.focus({ preventScroll: true }) // Safari는 누른 버튼에 초점을 주지 않는다.
       break
     }
     case 'near-return':

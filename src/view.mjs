@@ -313,11 +313,15 @@ function workspace(
         )
       : ''
   const entry = opener && `<div class="personal-entry">${opener}</div>`
+  // 장소가 있는데 고른 곳이 없으면, 보던 시설이 새 자료에서 사라져 client.mjs가 선택을 비운 상태다.
+  const emptyText = options.length
+    ? '<h2>보던 장소가 새 자료에서 사라졌어요.</h2><p>다른 장소를 골라 주세요.</p>'
+    : '<h2>이 답변에서 확인할 수 있는 장소가 없어요.</h2><p>다른 측정 주나 AI 서비스를 선택해 보세요.</p>'
   if (!c)
     return (
       left +
       right(
-        `<section class="empty"><h2>이 답변에서 확인할 수 있는 장소가 없어요.</h2><p>다른 측정 주나 AI 서비스를 선택해 보세요.</p>${button('home', '처음으로', 'primary')}${news}${entry}</section>`,
+        `<section class="empty">${emptyText}${button('home', '처음으로', 'primary')}${news}${entry}</section>`,
       )
     )
   const ev = c.key

@@ -79,14 +79,22 @@ export function recordSource(region, rows, { url = '', focus = null, only = null
     (a, b) => (b === focus) - (a === focus) || b.week.localeCompare(a.week),
   )
   const context = `${esc(region)} ${periodOf(rows)}`
+  const title = `수집 당시 기록<span class="sr"> ${context}</span>`
+  // 울산 카드는 그 자체가 details라 안쪽 기록은 summary 대신 버튼으로 연다. 여닫기는 client.mjs가 한다.
+  const [head, tail] = only
+    ? [
+        `<button type="button" class="record-toggle" data-do="near-record" aria-expanded="false" aria-controls="near-records"><span class="record-mark" aria-hidden="true">▸</span> ${title}</button><div id="near-records" hidden>`,
+        '</div>',
+      ]
+    : [`<details><summary>${title}</summary>`, '</details>']
   return `<div class="record-source">
     <p><b>${esc(region)}</b> ${periodOf(rows)}${rows.length ? ` · 측정 ${rows.length}건 중 답변 ${answered}건` : ''}</p>
     ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(region)} 최신 질문 · GenRank.com <span aria-hidden="true">↗</span></a>` : ''}
     ${
       rows.length
-        ? `<details><summary>수집 당시 기록<span class="sr"> ${context}</span></summary>
+        ? `${head}
       <p>측정 당시 추출 순서예요. GenRank에서 최신 주의 ‘AI별 답변’ → ‘답변 전문 보기’를 눌러 원문을 확인하세요.${only ? ' 장소는 비교 대상 시설만 당시 순번으로 적었어요.' : ''}</p>
-      ${ordered.map((row) => capturedRow(row, rows.length === 1 || row === focus, rows.length > 1 && row === focus, only)).join('')}</details>`
+      ${ordered.map((row) => capturedRow(row, rows.length === 1 || row === focus, rows.length > 1 && row === focus, only)).join('')}${tail}`
         : ''
     }
   </div>`

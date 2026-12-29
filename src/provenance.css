@@ -104,6 +104,26 @@
   display: list-item;
   cursor: pointer;
 }
+.record-source .record-toggle {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 0;
+  box-sizing: border-box;
+  border: 0;
+  background: none;
+  color: #285943;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.record-mark {
+  display: inline-block;
+}
+[aria-expanded='true'] > .record-mark {
+  transform: rotate(90deg);
+}
+.record-source .record-toggle:focus-visible,
 .record-source a:focus-visible,
 .record-source summary:focus-visible {
   outline: 3px solid #285943;

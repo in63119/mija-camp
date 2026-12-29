@@ -63,7 +63,8 @@ const coverPath = (path) => 'covers/' + (path ? path.slice(0, -1).replaceAll('/'
 const published = []
 function page(route, path, catalog) {
   const base = path === 'camping/' ? '../' : path ? '../../' : './'
-  const pageData = { ...data, route, home, ...(catalog && { catalog: { ...catalog, base } }) }
+  const index = site ? '' : 'index.html'
+  const pageData = { ...data, route, home, ...(catalog && { catalog: { ...catalog, base, index } }) }
   const view = openView(pageData),
     c = view.focus
   const pitch = { '01': 8, '09': 9, 10: 103, 17: 104 }[c?.key] ?? null
@@ -86,8 +87,8 @@ function page(route, path, catalog) {
  <body id="top"><div id="mast">${nav(profile, camps.length)}</div>${notice}
  ${catalog ? catalogPath(pageData) : ''}${above ? guide : ''}<main>${frame(pageData, view, workspace(data, view, profile, pitch, false))}</main>${above ? '' : guide}
  <footer>${status}미자는 7번까지　·　규정 확인 2026.12.28~29·　예약 가능 여부는 공식 예약처에서 확인하세요.
- <details><summary>질문과 캠핑장별 바로가기</summary><div><a href="${base}camping/index.html">캠핑 카테고리</a>${[...new Set(camps.map((x) => x.slug))].map((s) => `<a href="${base}q/${s}/index.html">${camps.find((c) => c.slug === s).label} 질문</a>`).join('')}${camps
-   .map((x) => `<a href="${base}camp/${x.key}/index.html">${esc(x.name)}</a>`)
+ <details><summary>질문과 캠핑장별 바로가기</summary><div><a href="${base}camping/${index}">캠핑 카테고리</a>${[...new Set(camps.map((x) => x.slug))].map((s) => `<a href="${base}q/${s}/${index}">${camps.find((c) => c.slug === s).label} 질문</a>`).join('')}${camps
+   .map((x) => `<a href="${base}camp/${x.key}/${index}">${esc(x.name)}</a>`)
    .join('')}</div></details></footer>
  <dialog id="modal" aria-labelledby="pop-title"><div id="panel"></div></dialog><div class="sr" id="status" role="status"></div>
  <script id="payload" type="application/json">${payload}</script><script>${js}</script></body></html>`
