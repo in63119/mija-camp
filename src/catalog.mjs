@@ -153,7 +153,7 @@ export function catalogPath(data) {
   }
   if (c) crumbs.push(`<span aria-current="page">${esc(c.name)}</span>`)
   return `<div class="cat-path"><nav aria-label="현재 위치"><ol>${crumbs.map((v) => `<li>${v}</li>`).join('')}</ol></nav>
- <nav aria-label="본문 바로가기"><a href="#catalog">규정 안내 보기</a><a href="#right">조건별 판정 보기</a></nav></div>`
+ <nav aria-label="본문 바로가기"><a href="#catalog">${c ? esc(c.name) + ' ' : ''}규정 안내 보기</a><a href="#right">조건별 판정 보기</a></nav></div>`
 }
 
 function directory(data) {
@@ -185,7 +185,7 @@ function measurements({ answers, weeks, captured }, slug, camps) {
  <p>${dots(weeks.at(-1))} 시작 주부터 ${dots(weeks[0])} 시작 주까지 ${weeks.length}주 동안 응답 ${rows.length}건을 모았어요. 한 주는 일요일에 시작해요.</p>
  <table><caption class="sr">주별 응답 수</caption><thead><tr><th scope="col">주 시작일</th><th scope="col">응답</th><th scope="col">답변 있음</th><th scope="col">아래 시설 포함</th></tr></thead><tbody>${weeks.map(line).join('')}</tbody></table>
  <p class="cat-note">자료 수집 ${esc(kst(captured) ?? '시각 기록 없음')}</p>
- <p class="cat-links">${link('GenRank 최신 원문', source(slug))}</p></section>`
+ <p class="cat-links">${link('GenRank 최신 원문', source(slug) + '#model-answers')}</p></section>`
 }
 
 function question(data) {

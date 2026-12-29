@@ -195,6 +195,8 @@ const origin = () => ({
   id: view.focus.id,
   pitch,
 })
+// 개인 모달은 다른 시설에서도 열린다. 부산항이면 지금 자리를, 아니면 이미 있던 부산항 원본만 넘긴다.
+const portOrigin = () => (view.focus?.key === '01' ? origin() : away)
 // quiet: 사용자가 누르지 않은 갱신이라 초점과 스크롤을 건드리지 않는다.
 function redraw({ focus = false, step = false, arrive = false, quiet = false } = {}) {
   const active = document.activeElement
@@ -257,7 +259,7 @@ function redraw({ focus = false, step = false, arrive = false, quiet = false } =
   } else if (focus) (note.hasChildNodes() ? note : $('right')).scrollIntoView({ block: 'start' })
   else if (nextFocus?.matches('select')) nextFocus.scrollIntoView({ block: 'nearest' })
 }
-// from: 울산 카드나 만석 비교의 후보로 떠날 때만 넘긴다. 다른 경로로 옮기면 복귀 정보도 버린다.
+// from: 울산 카드, 만석 비교, 개인 모달의 후보로 떠날 때만 넘긴다. 다른 경로로 옮기면 복귀 정보도 버린다.
 function change(args, focus = true, number = null, from = null) {
   away = from
   onlyCandidates = false
@@ -312,12 +314,17 @@ function replaceData({ weeks, answers, captured }, auto) {
   const { slug, week, model, focus } = view
   const own = camp && slug === pageSlug && (!focus || focus.id === pageId)
   const kept = own && !focus ? null : move({ slug, week, model, id: focus?.id })
-  view = own && !kept ? initialView() : create(data, kept ?? { slug, week, model })
+  const back = relocateBack(data, latest, away)
+  // 대안과 떠나온 부산항이 모두 사라졌으면 장소를 고르지 않은 채 둔다. 다음 갱신에서도 대신 고르지 않는다.
+  const unselected = !own && (kept ? !focus && view.options.length > 0 : Boolean(away) && !back)
+  if (!kept && back) view = create(data, back)
+  else view = own && !kept ? initialView() : create(data, kept ?? { slug, week, model })
+  if (unselected) view.focus = undefined
   if (!kept) {
-    pitch = firstPitch(view.focus)
+    pitch = back ? back.pitch : firstPitch(view.focus)
     onlyCandidates = false
   }
-  away = relocateBack(data, latest, away)
+  away = kept ? back : null // 부산항으로 돌아왔으면 복귀 정보는 끝났다
   redraw({ focus: true })
 }
 // 같은 틀로 만든 두 조각에서 달라진 문구만 옮긴다. 버튼, 링크, 접는 항목은 원래 요소를 그대로 둔다.
@@ -849,7 +856,7 @@ function personalAction(key, val, action) {
       if (!spot) return
       const { slug, week, model } = spot.row
       dialog.close()
-      change({ slug, week, model, id: spot.camp.id })
+      change({ slug, week, model, id: spot.camp.id }, true, null, spot.camp.key === '01' ? null : portOrigin())
       return
     }
     case 'other-edit':
@@ -869,7 +876,7 @@ function personalAction(key, val, action) {
       if (port && evaluate('01', profile, 7).state !== 'pass') return
       const { slug, week, model } = entry.row
       dialog.close()
-      change({ slug, week, model, id: item.place.id }, true, port ? 7 : null)
+      change({ slug, week, model, id: item.place.id }, true, port ? 7 : null, port ? null : portOrigin())
       return
     }
   }
@@ -1053,7 +1060,7 @@ document.addEventListener('click', (e) => {
       $('right').focus({ preventScroll: true })
       break
     case 'skip': {
-      const target = document.querySelector('#result button, #result a') || $('right')
+      const target = document.querySelector('#result button, #result a:not([tabindex="-1"])') || $('right')
       target.focus({ preventScroll: true })
       target.scrollIntoView({ block: 'nearest' })
       break

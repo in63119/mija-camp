@@ -29,7 +29,7 @@ export function citationsOf({ citations }) {
 }
 
 export const sourceNote =
-  '<p class="source-note">GenRank 링크에서 이 질문의 최신 답변을 볼 수 있어요.</p>'
+  '<p class="source-note">GenRank에서 최신 주의 ‘AI별 답변’ → ‘답변 전문 보기’를 누르세요. 지난주는 아래 수집 기록에서 확인해요.</p>'
 
 const dotted = (week) => esc(week.replaceAll('-', '.'))
 
@@ -85,7 +85,7 @@ export function recordSource(region, rows, { url = '', focus = null, only = null
     ${
       rows.length
         ? `<details><summary>수집 당시 기록<span class="sr"> ${context}</span></summary>
-      <p>저장해 둔 요약 기록이에요. GenRank 링크에서는 최신 질문이 열려요.${only ? ' 장소는 비교 대상 시설만 당시 순번으로 적었어요.' : ''}</p>
+      <p>측정 당시 추출 순서예요. GenRank에서 최신 주의 ‘AI별 답변’ → ‘답변 전문 보기’를 눌러 원문을 확인하세요.${only ? ' 장소는 비교 대상 시설만 당시 순번으로 적었어요.' : ''}</p>
       ${ordered.map((row) => capturedRow(row, rows.length === 1 || row === focus, rows.length > 1 && row === focus, only)).join('')}</details>`
         : ''
     }

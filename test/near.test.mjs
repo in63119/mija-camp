@@ -165,7 +165,7 @@ test('C6 대왕암은 유효한 답변의 등장 수와 운영사 수칙으로 �
   const more = { camps: [...camps, rock] }
   for (const profile of [small, dog()]) {
     const html = nearCard(snapshot(answers, more), profile)
-    assert.match(plain(html), /황방산은 최근 2주 울산 답변 4건 중 1건에 나왔어요/)
+    assert.match(plain(html), /최근 2주 울산 측정 4건 중 답변 3건 · 황방산 등장 1건/)
     assert.match(plain(html), /대왕암은 2건에 등장해도 반려견 입실 금지예요\./)
     assert.doesNotMatch(plain(html), /건과 달리/)
     assert.ok(html.includes(`href="${rules}"`))

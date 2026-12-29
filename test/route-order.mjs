@@ -4,7 +4,6 @@ import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { chromium } from 'playwright-core'
 import camps from '../data/camps.json' with { type: 'json' }
-import { routeTarget } from '../src/availability.mjs'
 import { relocateBack } from '../src/live-feed.mjs'
 
 const camp = (key) => camps.find((c) => c.key === key)
@@ -124,23 +123,20 @@ try {
   await at('01', 12)
   assert.match(await text('#route-result'), /16면/)
 
-  // 부산의 다른 장소도 같은 방식으로 다녀온다. 기대값은 화면과 같은 자료로 구한다.
-  const data = await p.evaluate(() => JSON.parse(document.getElementById('payload').textContent))
-  const target = routeTarget(data, { weights: ['15'], gear: 'tent', height: '', length: '5.5', vehicle: 'large' })
-  if (target) {
-    await p.locator(`[data-do="route-busan:${target.camp.id}"]`).click()
-    assert.equal(await text('h1'), target.camp.name)
-    assert.equal(await p.locator('#week').inputValue(), target.row.week)
-    await goBack()
-    await at('01', 12)
-  } else {
-    await p.locator('[data-do="route-others"]').click()
-    assert.equal(await count('#modal .others[open]'), 1)
-    await p.keyboard.press('Escape')
-    await closed()
-  }
+  // 부산의 다른 장소도 같은 방식으로 다녀온다. 내장 자료에서 15kg 텐트의 대안은 확인이 필요한 28번 시설이다.
+  // 구현의 선택 함수로 기대값을 만들지 않는다. 내장 자료를 바꾸면 이 값도 직접 확인해 고친다.
+  const target = camp('28')
+  assert.deepEqual(
+    await p.locator('[data-do^="route-busan:"]').evaluateAll((els) => els.map((el) => el.dataset.do)),
+    ['route-busan:' + target.id],
+  )
+  await p.locator(`[data-do="route-busan:${target.id}"]`).click()
+  assert.equal(await text('h1'), target.name)
+  assert.equal(await count('#result.check'), 1)
+  await goBack()
+  await at('01', 12)
   await gear('camper')
-  console.log(`PASS 12번 출발·장비 변경·부산 ${target ? '다른 장소 왕복' : '답변 살펴보기'}`)
+  console.log('PASS 12번 출발·장비 변경·부산 확인 필요 장소 왕복')
 
   // 7번에는 기존 카드만 있고 대안 버튼은 울산 카드를 연다.
   await p.locator('.slot[data-do="pitch:7"]').click()
@@ -155,7 +151,17 @@ try {
   await p.locator('.to-seven').click()
   await at('01', 7)
   assert.equal(await count('#result.pass'), 1)
-  console.log('PASS 7번 기존 카드·14.9kg 8→7')
+  // 7번 상단의 만석 바로가기와 키보드 건너뛰기가 서로 가로채지 않는다.
+  await p.locator('.skip').focus()
+  await p.keyboard.press('Enter')
+  assert.ok(await p.locator('.return-eight').evaluate((el) => el === document.activeElement))
+  await p.keyboard.press('Enter')
+  await at('01', 8)
+  await p.locator('.to-seven').click()
+  await p.locator('.soldout-jump').click()
+  assert.equal(await focused(), 'soldout-title')
+  await p.locator('#soldout-title').click()
+  console.log('PASS 7번 기존 카드·14.9kg 8→7·키보드 복귀와 만석 바로가기')
 
   // 조건을 기억하고 다시 열어도 8번에서 바로 이어진다.
   await p.locator('header [data-do="profile"]').click()
@@ -181,6 +187,49 @@ try {
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width}×${height} 가로 넘침`)
   }
   console.log('PASS 저장 후 재진입·화면 폭')
+
+  // 개인 모달에서 8kg 텐트 예시를 적용하고 삼락으로 떠나도 출발한 부산항 번호로 돌아온다.
+  const samrak = camps.find((c) => c.slug === camp('01').slug && c.name.includes('삼락'))
+  assert.ok(samrak)
+  const openPersonal = () => p.locator('main [data-do="personal"]').first().click()
+  const goSamrak = async () => {
+    const other = p.locator(`#modal [data-do="other:${samrak.id}"]`).first()
+    await other.evaluate((el) => {
+      for (let box = el.closest('details'); box; box = box.parentElement.closest('details')) box.open = true
+    })
+    await other.click()
+    await closed()
+    assert.equal(await text('h1'), samrak.name)
+  }
+  await gear('tent')
+  await openPersonal()
+  await p.locator('#modal [data-do^="example:"]').filter({ hasText: /(^|\D)8\s*kg/ }).first().click()
+  await p.locator('#modal [data-do="personal-apply"]').click()
+  assert.match(await text('header [data-do="profile"]'), /(^|\D)8kg/)
+  assert.equal(await count('main [data-do="gear:tent"][aria-pressed="true"]'), 1)
+  await goSamrak()
+  assert.match(await text('.near-back'), /8번으로/)
+  await goBack()
+  await at('01', 8)
+  for (const number of [7, 12]) {
+    await p.locator(`.slot[data-do="pitch:${number}"]`).click()
+    await openPersonal()
+    await goSamrak()
+    // 떠난 곳에서 모달로 다시 이동해도 처음 떠난 부산항을 지킨다.
+    await openPersonal()
+    await goSamrak()
+    await goBack()
+    await at('01', number)
+  }
+  // 부산항에서 떠나지 않았다면 복귀 버튼을 만들지 않는다.
+  await p.locator('header [data-do="directory"]').evaluate((el) => el.click())
+  await p.locator(`#modal [data-do="dir:${samrak.key}"]`).click()
+  await closed()
+  assert.equal(await count('.near-return'), 0)
+  await openPersonal()
+  await goSamrak()
+  assert.equal(await count('.near-return'), 0)
+  console.log('PASS 개인 모달 8kg 텐트·삼락 왕복·복귀 원본 유지')
 
   assert.deepEqual(errors, [])
 } finally {

@@ -377,14 +377,14 @@ function workspace(
   const landing = port ? pitch === 8 : isFallbackHome(data, view)
   const lead =
     landing
-      ?`<span class="purpose">우리 개와 함께 갈 캠핑 자리를 찾아요</span> <span class="purpose-source">${context}<a class="purpose-link" href="${esc(source(slug))}" target="_blank" rel="noopener noreferrer" aria-label="GenRank.com 최신 원문, 새 창"></a></span>`
+      ?`<span class="purpose">우리 개와 함께 갈 캠핑 자리를 찾아요</span> <span class="purpose-source">${context}<a class="purpose-link" href="${esc(source(slug))}#model-answers" target="_blank" rel="noopener noreferrer" aria-label="GenRank.com 최신 원문, 새 창"></a></span>`
       : context
   const scene = `<section class="stage${port ? ' port' : ''}">
  <div class="stagehead"><div><div class="eyebrow">${ico('pin')} ${lead}</div><h1>${esc(c.name)}</h1></div>
  ${c.key ? button('share', ico('share') + ' 카드 공유', 'card-open') : ''}</div>
  <div class="scene" data-locale="${c.key || '00'}">
  ${named(art(gear, selected?.n, state, c.key), who, esc)}
- <div class="control">${button('replay', ico('reset'), '', named('미자 움직임 다시 보기', who))}${button('motion', ico('pause'), '', '움직임 끄기')}</div>${landing ? `<a class="scene-source" href="${esc(source(slug))}" target="_blank" rel="noopener noreferrer">출처 GenRank.com</a>` : ''}
+ <div class="control">${button('replay', ico('reset'), '', named('미자 움직임 다시 보기', who))}${button('motion', ico('pause'), '', '움직임 끄기')}</div>${landing ? `<a class="scene-source" href="${esc(source(slug))}#model-answers" target="_blank" rel="noopener noreferrer">출처 GenRank.com</a>` : ''}
  </div>
  ${
    compare

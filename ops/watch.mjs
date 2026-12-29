@@ -4,10 +4,11 @@ import { due, slotOf } from '../src/window.mjs'
 const GRACE = 3_600_000
 
 /**
- * 결과: early | changed | busy | checked | claimed | unavailable | requested | uncertain
- * claim은 재시작 뒤에도 남아야 하며, 성공한 뒤에는 어떤 결과든 되돌리지 않는다.
+ * 결과: early | changed | busy | checked | claimed | unavailable | unreleased | requested | uncertain
+ * claim은 원자적이고 재시작 뒤에도 남아야 한다. 직접 얻은 선점만, dispatch를 부르기 전에 멈춘 경우에만 release한다.
+ * release는 실패하면 던져야 한다. unreleased는 해제를 확인하지 못해 이 구간이 막혀 있을 수 있다는 뜻이다.
  */
-export async function watch({ now, readFeed, busy, claim, dispatch }) {
+export async function watch({ now, readFeed, busy, claim, release, dispatch }) {
   const start = now()
   const slot = slotOf(start)
   if (!(start - slot >= GRACE)) return 'early'
@@ -29,11 +30,26 @@ export async function watch({ now, readFeed, busy, claim, dispatch }) {
     const before = await blocked()
     if (before) return before
     if ((await claim(iso)) !== true) return 'claimed'
-    const after = await blocked() // claim을 기다리는 동안 바뀌었을 수 있다
-    if (after) return after
   } catch {
-    return 'unavailable'
+    return 'unavailable' // claim이 던지면 누구의 선점인지 알 수 없으므로 해제하지 않는다
   }
+
+  let after
+  try {
+    after = await blocked() // claim을 기다리는 동안 바뀌었을 수 있다
+  } catch {
+    after = 'unavailable'
+  }
+  if (after) {
+    try {
+      await release(iso)
+      return after
+    } catch {
+      return 'unreleased'
+    }
+  }
+
+  // 여기부터는 접수됐을 수 있으므로 어떤 경우에도 해제하지 않는다.
   try {
     await dispatch(iso)
     return 'requested'

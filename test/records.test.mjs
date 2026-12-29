@@ -142,3 +142,58 @@ test('울산 카드 기록만 확인한 비교 대상 ID로 좁히고 다른 요
   for (const full of [provenance(rows[1]), routeCard(mixed, heavy), soldoutBody(mixed, heavy).html])
     assert.ok(full.includes('2번째 ' + twin.name))
 })
+
+const withUlsan = (rows) => ({
+  ...data,
+  answers: [...data.answers.filter(({ slug }) => slug === busan), ...rows],
+})
+const hwang = [{ id: 'hwang', name: '황방산 당시 이름', rank: 3 }]
+const nearPart = (html) => html.split('class="soldout-near"')[1]
+
+test('울산 집계는 무응답과 추출 없음을 나누고 두 카드의 수가 같다', () => {
+  const mixed = withUlsan([
+    answer(ulsan, weeks[0], hwang),
+    answer(ulsan, weeks[1], hwang),
+    answer(ulsan, weeks[2], []),
+    answer(ulsan, weeks[3], [], { status: 'empty' }),
+  ])
+  const card = nearCard(mixed, heavy)
+  const soldout = nearPart(soldoutBody(mixed, heavy).html)
+  for (const html of [card, soldout]) {
+    assert.ok(html.includes('최근 4주 울산 측정 4건 중 답변 3건 · 황방산 등장 2건'))
+    assert.ok(!html.includes('울산 답변 4건'))
+  }
+  assert.ok(card.includes('답변 없음 1건 · 추출 장소 없음 1건'))
+})
+
+test('모두 답했으면 추출 없음이 있어도 기존 울산 문구를 유지한다', () => {
+  const rows = weeks.map((week, i) => answer(ulsan, week, i ? hwang : []))
+  const answered = withUlsan(rows)
+  assert.ok(nearCard(answered, heavy).includes('황방산은 최근 4주 울산 답변 4건 중 3건에 나왔어요'))
+  assert.ok(nearPart(soldoutBody(answered, heavy).html).includes('최근 4주 울산 답변 4건 중 3건에 등장'))
+})
+
+test('장소가 하나도 없을 때 전부 무응답과 전부 추출 없음을 구별한다', () => {
+  const card = (more) => nearCard(withUlsan(weeks.map((week) => answer(ulsan, week, [], more))), heavy)
+  const silent = card({ status: 'empty' })
+  assert.ok(silent.includes('울산 측정 4건에서 장소를 확인하지 못했어요'))
+  assert.ok(silent.includes('모든 측정에서 답변이 없었어요'))
+  const none = card({})
+  assert.ok(none.includes('울산 답변 4건에서 장소를 확인하지 못했어요'))
+  assert.ok(!none.includes('모든 측정에서 답변이 없었어요'))
+})
+
+test('부산 대안이 확정이 아니면 황방산과 행동 버튼을 근거보다 먼저 낸다', () => {
+  const dog = { weights: ['15'], gear: 'camper', height: '', length: '5', vehicle: 'small' }
+  for (const [profile, label] of [
+    [dog, '울산 101번 확인하기'],
+    [{ ...dog, length: '', vehicle: 'unknown' }, '차종·전장 입력'],
+  ]) {
+    const html = routeCard(data, profile)
+    const order = ['<h3>울산 황방산</h3>', label, 'class="record-source"', '<h3>부산의 다른 장소</h3>'].map((text) =>
+      html.indexOf(text),
+    )
+    assert.ok(!order.includes(-1), label)
+    assert.deepEqual(order, order.toSorted((a, b) => a - b), label)
+  }
+})

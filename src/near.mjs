@@ -62,6 +62,8 @@ export function nearby(data, profile) {
     camp,
     rows,
     total: rows.length,
+    // 장소를 추출하지 못했어도 서비스가 답했으면 답변으로 센다.
+    answered: rows.filter((r) => r.status === 'ok').length,
     count: seen.length,
     silent: rows.length - usable.length,
     missing: Math.max(...perWeek) * data.weeks.length - perWeek.reduce((sum, n) => sum + n, 0),
@@ -93,19 +95,45 @@ function carried({ weights, gear, vehicle, length }) {
   return parts.join(' · ')
 }
 
-function record({ camp, rows, total, count, silent, missing, best, rival }, data) {
+// 답하지 않은 측정이 있을 때만 쓰는 집계. 측정, 답변, 등장을 나눠 적는다.
+export const measuredText = ({ total, answered, count }, weeks) =>
+  `최근 ${weeks}주 울산 측정 ${total}건 중 답변 ${answered}건 · 황방산 등장 ${count}건`
+
+function titleOf({ total, answered, count, silent }, data) {
   const weeks = `최근 ${data.weeks.length}주`
+  if (!total) return `${weeks} 울산 답변 기록이 없어요`
+  if (silent === total) {
+    const scope =
+      answered === total ? `답변 ${total}건` : answered ? `측정 ${total}건 중 답변 ${answered}건` : `측정 ${total}건`
+    return `${weeks} 울산 ${scope}에서 장소를 확인하지 못했어요`
+  }
+  return answered === total
+    ? `황방산은 ${weeks} 울산 답변 ${total}건 중 ${count}건에 나왔어요`
+    : measuredText({ total, answered, count }, data.weeks.length)
+}
+
+// 응답이 없는 측정과, 답변은 있지만 추출한 장소가 없는 측정을 구별한다.
+function silentLine({ total, answered, silent }) {
+  const unanswered = total - answered
+  if (!silent) return ''
+  if (!unanswered)
+    return silent < total ? `${silent}건은 답변이나 장소 기록이 비어 있어 등장 여부를 알 수 없어요.` : ''
+  if (unanswered === total) return '모든 측정에서 답변이 없었어요.'
+  const kinds = `답변 없음 ${unanswered}건 · 추출 장소 없음 ${silent - unanswered}건`
+  return silent < total
+    ? `측정 ${total}건 중 ${silent}건은 답변이나 장소 기록이 비어 있어 등장 여부를 알 수 없어요. ${kinds}`
+    : kinds
+}
+
+function record(state, data) {
+  const { camp, rows, missing, best, rival } = state
   const flag = refreshFlag(data)
-  const title = !total
-    ? `${weeks} 울산 답변 기록이 없어요`
-    : silent === total
-      ? `${weeks} 울산 답변 ${total}건에서 장소를 확인하지 못했어요`
-      : `황방산은 ${weeks} 울산 답변 ${total}건 중 ${count}건에 나왔어요`
+  const title = titleOf(state, data)
   const lines = [
     best &&
       `${shortWeek(best.row.week)} 주 ${esc(modelName(best.row.model))} 답변에서 <b>${best.rank}번째</b>`,
     best && best.row.week !== data.weeks[0] && '최신 주에는 나온 기록이 없어 지난 답변을 보여 드려요.',
-    silent > 0 && silent < total && `${silent}건은 답변이나 장소 기록이 비어 있어 등장 여부를 알 수 없어요.`,
+    silentLine(state),
     missing > 0 && `${missing}건은 측정 기록이 빠져 있어요.`,
   ].filter(Boolean)
   // 상태가 없어도 요소를 남겨, 갱신할 때 옆의 링크를 다시 만들지 않는다.

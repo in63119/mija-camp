@@ -1,10 +1,10 @@
 // 부산항 만석을 가정한 비교. 실제 잔여석은 조회하지 않고, 넘겨받은 프로필도 바꾸지 않는다.
 import { alternatives } from './arrival.mjs'
 import { busan } from './evidence.mjs'
-import { nearby, needsVehicle, pendingLabel, ranges } from './near.mjs'
+import { measuredText, nearby, needsVehicle, pendingLabel, ranges } from './near.mjs'
 import { personal } from './personal.mjs'
 import { describe, exampleProfile } from './personal-view.mjs'
-import { recordSource } from './provenance.mjs'
+import { kst, periodOf, recordSource } from './provenance.mjs'
 import { evaluate } from './rules.mjs'
 import { button, esc, ico, link, modelName, shortWeek, source } from './view.mjs'
 
@@ -113,13 +113,15 @@ const busanSource = (rows, focus) =>
 const ulsanSource = ({ camp, rows, best }) =>
   recordSource('울산', rows, { url: source(camp.slug), focus: best?.row })
 
-function spotList(spots, example) {
+// rows: 누적 기간을 적을 부산 측정 전체. 대표 답변 한 건의 기록과 줄을 나눈다.
+function spotList(spots, example, rows) {
+  const period = periodOf(rows.map(({ row }) => row))
   const item = ({ row, place, camp, verdict, count }) => `<li>
       <b>${esc(camp.name)}</b>
       <p>${esc(verdict.reason)}</p>
-      <small>${esc(modelName(row.model))} · ${shortWeek(row.week)} 주 원래 ${place.rank}번째 · 답변 ${count}건에 등장</small>
+      <small>누적 ${period} · 답변 ${count}건에 등장</small>
+      <small>대표 답변 1건의 당시 순번 · ${esc(modelName(row.model))} · ${shortWeek(row.week)} 주 원래 ${place.rank}번째 · 측정 ${kst(row.at) ?? '시각 기록 없음'}</small>
       ${official(camp)}
-      ${recordSource('부산', [row])}
       ${example ? '' : button('soldout-go:' + camp.id, '이 장소 열기 ' + ico('arrow'), 'light soldout-go', camp.name + ' 이 장소 열기')}
     </li>`
   return `<h3>남은 후보 시설 ${spots.length}곳</h3><ul class="soldout-spots">${spots.map(item).join('')}</ul>`
@@ -155,10 +157,13 @@ function pendingList(pending) {
 function elsewhere(data, profile, example) {
   const near = nearby(data, profile)
   if (!near?.count) return example ? '' : button('directory', '검증한 캠핑장 보기 ' + ico('arrow'), 'light')
-  const { camp, sites, total, count, verdict } = near
+  const { camp, sites, total, answered, count, verdict } = near
+  const weeks = data.weeks.length
+  const appeared =
+    answered === total ? `최근 ${weeks}주 울산 답변 ${total}건 중 ${count}건에 등장` : measuredText(near, weeks)
   return `<div class="soldout-near"><h3>다른 지역 · 울산 ${esc(camp.name)}</h3>
     <p><b>${sites.length ? `규정상 후보 ${sites.length}면` : '확인 필요'}</b> ${sites.length ? `${ranges(sites)}번` : esc(verdict.reason)}</p>
-    <small>최근 ${data.weeks.length}주 울산 답변 ${total}건 중 ${count}건에 등장</small>
+    <small>${appeared}</small>
     ${ulsanSource(near)}
     ${official(camp)}
     ${example ? '' : button('soldout-ulsan', `${sites.length ? '울산 자리 보기' : '울산 조건 확인하기'} ${ico('arrow')}`, 'light')}</div>`
@@ -203,7 +208,7 @@ export function soldoutBody(data, profile, { scope = 'port', kg = null } = {}) {
   const result = whole
     ? `${breakdown(state)}
       ${['8', '8.1'].includes(kg) ? shiftList(data, profile) : ''}
-      ${spots.length ? spotList(spots, example) : pendingList(state.pending) + elsewhere(data, active, example)}`
+      ${spots.length ? spotList(spots, example, state.rows) : pendingList(state.pending) + elsewhere(data, active, example)}`
     : seatResult(data, seats, example)
   const html = `<div class="soldout-choice" role="group" aria-label="마감 가정">${pick('soldout-scope:seat', 'A7만 마감', !whole)}${pick('soldout-scope:port', '부산항 전체 제외', whole)}</div>
     <div id="soldout-result" tabindex="-1" class="${example ? 'is-example' : ''}">
@@ -262,19 +267,27 @@ function ulsanRoute(data, profile) {
       <p class="route-fit">${ico(ok ? 'pass' : 'check')} <b>${ok ? `규정상 후보 ${sites.length}면` : pendingLabel(profile)}</b></p>
       <p>${ok ? `<b>${ranges(sites)}번</b> ` : ''}${esc(verdict.reason)}</p></div>
     <p id="route-outcome"></p>
-    ${ulsanSource(near)}
-    ${official(camp)}
     ${move ? button('route-ulsan', `울산 ${move.n}번 확인하기 ${ico('arrow')}`, 'route-go') : ''}
-    ${button('route-edit', `${ico('edit')} ${edit}`, ok ? 'light' : 'route-go')}</li>`
+    ${button('route-edit', `${ico('edit')} ${edit}`, ok ? 'light' : 'route-go')}
+    ${ulsanSource(near)}
+    ${official(camp)}</li>`
+}
+
+// 부산 대안이 확정 후보가 아니면, 후보가 있거나 차량만 입력하면 되는 울산을 먼저 낸다.
+function ulsanFirst(data, profile) {
+  if (routeTarget(data, profile)?.verdict.state === 'pass') return false
+  return needsVehicle(profile) || Boolean(nearby(data, profile)?.sites.length)
 }
 
 // 부산항에 갈 수 있는 자리가 하나도 없을 때만 부산과 울산의 대안을 나란히 낸다.
 export function routeCard(data, profile) {
   if (evaluate(portKey, profile, null).sites.some(({ state }) => state === 'pass')) return ''
+  const routes = [busanRoute(data, profile), ulsanRoute(data, profile)]
+  if (ulsanFirst(data, profile)) routes.reverse()
   return `<section class="routes" aria-labelledby="route-title">
     <h2 id="route-title" tabindex="-1">부산항 대신 어디로 갈까요?</h2>
     <p>지금 조건으로 부산항에서 고를 수 있는 자리가 없어요.</p>
-    <ul>${busanRoute(data, profile)}${ulsanRoute(data, profile)}</ul>
+    <ul>${routes.join('')}</ul>
     <small>빈자리는 조회하지 않아요. 날짜와 잔여석은 예약처에서 확인하세요.</small>
   </section>`
 }
