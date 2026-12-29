@@ -299,11 +299,12 @@ function syncStatus(cards) {
   if (cards) {
     const [card, , , after = ''] = news()
     fresh.innerHTML = (card ?? '') + after
-    for (const part of ['.news-text', '.near-route > li:nth-child(2)']) {
+    for (const part of ['.news-text', '.near-flag']) {
       const el = document.querySelector(part)
       const next = fresh.content.querySelector(part)
       if (!el || !next || el.innerHTML === next.innerHTML || el.contains(document.activeElement)) continue
       el.innerHTML = next.innerHTML
+      el.hidden = next.hidden
     }
     // 열린 주간 비교의 '이번 주'와 날짜 표기도 맞춘다.
     const weekly = dialog.open && overlay === 'personal' && mine && panel.querySelector('.weekly')

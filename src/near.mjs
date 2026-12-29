@@ -106,12 +106,13 @@ function record({ total, count, silent, missing, best, rival }, data) {
     best && best.row.week !== data.weeks[0] && '최신 주에는 나온 기록이 없어 지난 답변을 보여 드려요.',
     silent > 0 && silent < total && `${silent}건은 답변이나 장소 기록이 비어 있어 등장 여부를 알 수 없어요.`,
     missing > 0 && `${missing}건은 측정 기록이 빠져 있어요.`,
-    flag && `<b>${flag}</b> 저장된 자료 기준이에요.`,
   ].filter(Boolean)
+  // 상태가 없어도 요소를 남겨, 갱신할 때 옆의 링크를 다시 만들지 않는다.
+  const status = `<p class="near-flag"${flag ? '' : ' hidden'}>${flag ? `<b>${flag}</b> 저장된 자료 기준이에요.` : ''}</p>`
   const compared = rival
     ? `<p class="near-rival">대왕암은 ${rival.count}건에 등장해도 반려견 입실 금지예요. ${link('대왕암 운영사 수칙', rival.rules)}</p>`
     : ''
-  return `<b>${title}</b>${lines.map((line) => `<p>${line}</p>`).join('')}${compared}
+  return `<b>${title}</b>${lines.map((line) => `<p>${line}</p>`).join('')}${status}${compared}
       <p class="near-source">${link('질문 출처 GenRank.com', source(slug))}</p>`
 }
 

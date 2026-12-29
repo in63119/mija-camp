@@ -334,6 +334,28 @@ try {
       assert.match(await page.locator('.news-text').textContent(), /갱신 실패/)
     })
 
+    await scenario('C10 울산 출처 링크에 초점이 있어도 실패 표시를 지운다', saturday, async ({ page, reply, use, title }) => {
+      await page.goto(SITE)
+      await page.locator('.to-seven').click()
+      await page.locator('#near-title').click()
+      await use(reply({ ...saturday, state: 'failed' }))
+      await title('자동 수집에 실패')
+      const flag = page.locator('.near-flag')
+      assert.match(await flag.innerText(), /갱신 실패/)
+      await use(null) // 다음 응답은 초점을 옮길 때까지 붙잡아 둔다
+      await page.locator('[data-do=live-retry]').click()
+      await page.evaluate(() => {
+        window.kept = document.querySelector('.near-source a')
+        window.kept.focus()
+      })
+      assert.ok(await flag.isVisible())
+      await use(reply(saturday))
+      await title('최신 자료까지')
+      assert.equal(await flag.isVisible(), false)
+      assert.equal(await flag.textContent(), '')
+      assert.ok(await page.evaluate(() => window.kept.isConnected && document.activeElement === window.kept))
+    })
+
     await scenario('C10 수집에 실패한 새 자료도 실패를 함께 알린다', next, async ({ page, reply, use, title, weeks }) => {
       await page.goto(SITE)
       await page.locator('.to-seven').click()
