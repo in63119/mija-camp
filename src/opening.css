@@ -323,3 +323,44 @@
     line-height: 25px;
   }
 }
+
+/* 예약 전 단계에서 출처와 내 조건을 같은 자리에서 찾을 수 있게 한다. */
+.purpose b { color: #96370f; font-weight: 900; }
+.purpose b::after { content: ' ·'; }
+.scene-origin { color: inherit; text-underline-offset: 3px; }
+.ticket-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: 8px;
+  padding-top: 6px;
+  color: #3b5e50;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.ticket-foot a { color: inherit; text-underline-offset: 3px; padding: 9px 0; }
+.ticket-foot span { font-weight: 700; }
+.ticket-foot em { font-style: normal; }
+.supply { line-height: 1.7; margin: auto; max-width: 580px; }
+.supply a { display: inline-block; padding: 8px; }
+.comparison .soldout-jump {
+  background: #17573f;
+  color: #fffef6;
+  border-radius: 20px;
+  font-size: 13px;
+  text-decoration: none;
+  padding-inline: 10px;
+  line-height: 30px;
+  margin-block: -7px;
+}
+.comparison .soldout-jump::after { inset: -6px -3px; }
+@media (max-width: 370px) {
+  .stagehead .purpose { font-size: 10px; }
+  .comparison .soldout-jump { font-size: 11px; padding-inline: 6px; }
+  .ticket-foot { font-size: 11px; }
+
+}
+@media (max-width: 342px) {
+  .ticket-foot span { font-size: 10px; }
+}

@@ -1,0 +1,126 @@
+/* 한 칸이 하나의 AI 측정이다. 빈 칸은 처음부터 후보가 없었던 측정이다. */
+#soldout-body { gap: 12px; }
+#soldout-result {
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+  padding: 13px 15px;
+  background: #f0f4de;
+}
+#soldout-result.is-example { background: #fff1c9; }
+.punches {
+  border-top: 1px dashed #94a984;
+  margin-top: 10px;
+  padding-top: 10px;
+  font-size: 15px;
+  text-align: center;
+  line-height: 1.45;
+}
+.punches > div {
+  display: grid;
+  grid-template-columns: repeat(12,minmax(0,1fr));
+  gap: 5px 4px;
+  margin: 9px auto;
+  max-width: 420px;
+}
+.punches i {
+  display: block;
+  position: relative;
+  border-radius: 3px;
+  height: 17px;
+  box-sizing: border-box;
+}
+.punch-blank { border: 1px dashed #91a088; }
+.punch-kept, .punch-lost { background: #196146; }
+.punch-lost { background: #ac431b; }
+.punch-kept::after, .punch-lost::after, .punch-lost::before {
+  content: '';
+  position: absolute;
+  width: 10px;
+  height: 2px;
+  background: white;
+  top: calc(50% - 1px);
+  left: calc(50% - 5px);
+  transform: rotate(-45deg);
+}
+.punch-kept::after {
+  height: 4px;
+  width: 8px;
+  top: calc(50% - 4px);
+  background: transparent;
+  border-bottom: 2px solid white;
+  border-left: 2px solid white;
+}
+.punch-lost::before { transform: rotate(45deg); }
+@media (prefers-reduced-motion: no-preference) {
+  .soldout[open] .punch-lost { animation: cancel-punch 360ms ease-out calc(var(--n) * 20ms) backwards; }
+  @keyframes cancel-punch {
+    from { transform: scale(1); background: #196146; }
+    50% { transform: scaleY(.1); }
+    to { transform: scale(1); }
+  }
+}
+.punches small, .punch-source, .punch-empty { font-size: 12px; line-height: 1.55; color: #365645; }
+.punch-source { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px; }
+.punch-source a, .soldout-shift a { color: #145940; text-underline-offset: 3px; font-weight: 700; }
+.punch-source svg { width: 12px; }
+.detour, .weight-preview {
+  border-radius: 11px;
+  min-height: 46px;
+  padding: 9px 12px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+  font-size: 16px;
+  line-height: 1.45;
+}
+.detour { background: #15543f; color: #fffef5; border: 1px solid #14543d; }
+.soldout-try { min-width: 0; padding-top: 10px; border-top: 1px dashed #c4c6a6; }
+.weight-preview {
+  position: relative;
+  flex-direction: column;
+  color: #763410;
+  border: 1px solid #d39243;
+  background: #fff0c9;
+  gap: 2px;
+}
+.weight-preview b::after { content: ' →'; }
+.weight-preview small { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.soldout .soldout-shift { display: grid; gap: 8px; }
+.soldout-shift:focus-visible, .weight-preview:focus-visible, .detour:focus-visible { outline: 3px solid #ac431b; outline-offset: 3px; }
+.soldout-shift h3 { margin: 0; font-size: 17px; }
+.soldout-drop { display: grid; gap: 4px; }
+.soldout-drop p { font-weight: 500; }
+.soldout-drop b { color: #963d1e; }
+.soldout-flow li { border: 0; }
+.soldout-wrap .soldout-flow li + li { border-left: 1px dashed #b19768; }
+@media (min-width: 820px) {
+  .soldout[open] { max-width: 860px; margin-inline: auto; }
+  #soldout-body { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; gap: 12px 22px; }
+  #soldout-body > * { grid-column: 1/-1; }
+  #soldout-body > .soldout-choice { grid-column: 1; grid-row: 1; }
+  #soldout-result { grid-column: 1; grid-row: 2; }
+  #soldout-body > .punch-source { grid-column: 1; grid-row: 3; }
+  #soldout-body > .detour, #soldout-body > .seat-result { grid-column: 1; grid-row: 4; }
+  #soldout-body > .soldout-try { grid-column: 2; grid-row: 1 / 5; border: none; padding: 0; }
+}
+.punch-check { display: block; margin-top: 3px; }
+.spare-pitches { display: grid; grid-template-columns: repeat(auto-fit, minmax(44px,1fr)); gap: 6px; }
+.spare-pitches button {
+  background: #ecf4df;
+  border: 1px solid #749668;
+  font-size: 15px;
+  font-weight: 800;
+  color: #165442;
+  border-radius: 10px;
+  min-height: 44px;
+}
+.spare-pitches button:is(:hover,:focus-visible) { background: #17573f; color: white; }
+@media (min-width: 820px) {
+  #soldout-body:has(.weight-preview) > .soldout-try { grid-row: 1 / 3; align-self: center; }
+  #soldout-body:has(.weight-preview) > .record-source {
+    grid-column: 2;
+    grid-row: 3 / 5;
+  }
+}

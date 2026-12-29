@@ -956,7 +956,7 @@ main:has(.port) {
   gap: 8px;
   margin-top: 8px;
 }
-.soldout-shift div {
+.soldout-shift li > div {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;

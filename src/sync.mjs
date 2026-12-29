@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { createInterface } from 'node:readline'
-import { setTimeout as wait } from 'node:timers/promises'
+import { genRank, SyncError } from '../genrank-api.js'
 
 const slugs = [
   ...['busan', 'ulsan', 'incheon', 'seoul-gangdong', 'gg-guri', 'gg-gimpo'].map(
@@ -14,7 +14,6 @@ const slugs = [
 ]
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-class SyncError extends Error {}
 function check(condition, message) {
   if (!condition) throw new SyncError(message)
 }
@@ -127,42 +126,11 @@ function extract(data, slug, week) {
   )
 }
 
-export async function collect({ key, previous = null, fetchImpl = fetch, delay = 2200 }) {
-  check(typeof key === 'string' && key.trim(), 'GENRANK_API_KEY가 필요합니다.')
+export async function collect({ key, previous = null, fetchImpl = fetch, delay = 2200, full = false, onCollected }) {
+  const api = genRank({ key, fetch: fetchImpl, delay })
   key = key.trim()
-  let requests = 0
-  async function get(path, params) {
-    if (requests++ && delay) await wait(delay)
-    const url =
-      'https://www.genrank.com/api/v2/' + path + '?' + new URLSearchParams({ language: 'ko', ...params })
-    let response, data
-    try {
-      response = await fetchImpl(url, {
-        headers: { Authorization: 'Bearer ' + key },
-        redirect: 'error',
-        signal: AbortSignal.timeout(30000),
-      })
-      check(
-        response.status === 200 && !response.redirected,
-        'GenRank 요청 실패 HTTP ' + Number(response.status),
-      )
-      check(!response.headers?.has('x-genrank-stale'), '이전 응답을 반환해 수집을 중단했습니다.')
-      const limit = Number(response.headers?.get('x-ratelimit-limit'))
-      if (limit > 0) delay = Math.max(delay, Math.ceil(60000 / limit) + 100)
-      data = await response.json()
-    } catch (error) {
-      if (error instanceof SyncError) throw error
-      throw new SyncError('GenRank 연결 또는 JSON 읽기 실패')
-    }
-    check(data?.meta?.language === 'ko', '한국어 응답이 아닙니다.')
-    return data
-  }
-
-  async function runs(scope) {
-    return completed(await get('runs', { weeks: 8, scope }), scope)
-  }
-  const regional = await runs('regional')
-  const national = await runs('national')
+  const regional = completed(await api.runs('regional'), 'regional')
+  const national = completed(await api.runs('national'), 'national')
   const weeks = [...regional]
     .filter((week) => national.has(week))
     .sort()
@@ -180,7 +148,7 @@ export async function collect({ key, previous = null, fetchImpl = fetch, delay =
   for (const week of weeks) {
     for (const slug of slugs) {
       let group
-      if (Array.isArray(previous?.answers) && previousWeeks.includes(week)) {
+      if (!full && Array.isArray(previous?.answers) && previousWeeks.includes(week)) {
         const cached = previous.answers.filter((row) => row?.slug === slug && row.week === week)
         try {
           group = normalize(cached, slug, week)
@@ -188,11 +156,7 @@ export async function collect({ key, previous = null, fetchImpl = fetch, delay =
           /* Invalid cache: fetch this group again. */
         }
       }
-      if (!group) {
-        const region = slug.split('--')[1]
-        const params = region ? { week, region_id: region } : { week }
-        group = extract(await get('questions/' + slug + '/results', params), slug, week)
-      }
+      if (!group) group = extract(await api.results(slug, week), slug, week)
       const earlier = answers.find((row) => row.slug === slug)
       if (earlier)
         check(
@@ -201,10 +165,11 @@ export async function collect({ key, previous = null, fetchImpl = fetch, delay =
         )
       answers.push(...group)
       if (import.meta.main)
-        console.error(answers.length / 6 + '/28 · GET ' + requests + ' · ' + week + ' ' + slug)
+        console.error(answers.length / 6 + '/28 · GET ' + (api.counts().runs + api.counts().results) + ' · ' + week + ' ' + slug)
     }
   }
   check(!JSON.stringify(answers).includes(key), '민감 정보 포함으로 중단')
+  onCollected?.(api.counts())
   return { weeks, captured: new Date().toISOString(), answers }
 }
 

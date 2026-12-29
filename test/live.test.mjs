@@ -457,3 +457,19 @@ test('적용하지 않은 새 자료가 있으면 화면 자료를 마지막 성
   assert.match(failed, /갱신 실패/)
   assert.doesNotMatch(failed, /마지막 성공/)
 })
+
+test('새로 받은 묶음에 더 이른 원측정이 끼면 마지막 정상본을 유지한다', async () => {
+  for (const week of ['2026-12-20', '2026-12-27']) {
+    const next = snapshot(week, week + 'T07:00:00Z')
+    const row = next.answers.find(r => r.week === '2026-12-20')
+    Object.assign(row, { at: '2026-12-20T02:59:59Z', places: [], status: 'empty' })
+    const feed = await run({ collect: async () => next })
+    assert.equal(feed.state, 'failed')
+    assert.deepEqual(contentOf(feed), contentOf(published))
+    assert.equal(relation(seed, next), 'behind')
+    row.at = '2026-12-20T03:00:00Z'
+    const corrected = await run({ collect: async () => next })
+    assert.notEqual(corrected.state, 'failed')
+    assert.equal(relation(seed, corrected), 'new')
+  }
+})

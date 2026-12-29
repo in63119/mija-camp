@@ -6,7 +6,7 @@ import { availability, firstShifts, soldoutBody, soldoutCard, withoutPort } from
 import { busan } from '../src/evidence.mjs'
 import { parseSnapshot, pinsOf } from '../src/live-feed.mjs'
 import { personal } from '../src/personal.mjs'
-import { create, homeRoute, nav, workspace } from '../src/view.mjs'
+import { create, esc, homeRoute, modelName, nav, shortWeek, source, workspace } from '../src/view.mjs'
 
 const profile = (gear, ...weights) => ({ weights, gear, height: '', length: '', vehicle: 'unknown' })
 const camper = profile('camper', '11')
@@ -221,6 +221,62 @@ test('예시는 프로필을 바꾸지 않고 이동 버튼도 내지 않는다'
   assert.match(plain(soldoutBody(data, camper, { kg: '8.1' }).html), /8kg 3번째 화명오토캠핑장 8\.1kg 5번째 삼락오토캠핑장/)
 })
 
+test('100g 미리보기: 차이가 있으면 예시 버튼 직전에 두 시설을 알리고 프로필은 그대로다', () => {
+  const data = real()
+  for (const mine of [camper, tent('8')]) {
+    const before = structuredClone(mine)
+    const [{ from, to }] = firstShifts(data, tent('8'), tent('8.1'))
+    const { html } = soldoutBody(data, mine)
+    const at = html.indexOf('data-do="weight-preview"')
+    assert.ok(at >= 0 && at < html.indexOf('data-do="soldout-example:8"'))
+    assert.ok(plain(html).includes(`100g 차이 보기 8kg ${from.camp.name} → 8.1kg ${to.camp.name}`))
+    for (const act of ['weight-preview', 'soldout-example:8.1'])
+      assert.equal(html.split(`data-do="${act}"`).length, 2, act)
+    assert.doesNotMatch(html, /soldout-shift/)
+    assert.deepEqual(mine, before)
+  }
+  for (const state of [{ scope: 'seat' }, { kg: '8' }, { kg: '8.1' }, { kg: '10' }])
+    assert.doesNotMatch(soldoutBody(data, camper, state).html, /weight-preview/)
+  assert.match(soldoutBody(fixture([now, gpt, '01', '07', '06']), camper).html, /8\.1kg &lt;삼락&gt;/)
+})
+
+test('100g 미리보기: 변화가 없거나 답변이 비면 안내도 변화 목록도 없다', () => {
+  const silent = fixture([now, gpt])
+  silent.answers[0].status = 'empty'
+  const cases = {
+    '첫 후보 같음': fixture([now, gpt, '01', '06', '07']),
+    '8.1kg 후보 없음': fixture([now, gpt, '01', '07']),
+    '추출 없음': fixture([now, gpt]),
+    무응답: silent,
+    '측정 없음': fixture(),
+  }
+  for (const [name, data] of Object.entries(cases))
+    for (const kg of [null, '8', '8.1'])
+      assert.doesNotMatch(soldoutBody(data, camper, { kg }).html, /weight-preview|100g|soldout-(?:shift|drop)/, name)
+})
+
+test('예시 8.1kg: kg 버튼 바로 아래에 빠진 시설의 판정 이유와 출처를 보인다', () => {
+  const data = fixture([now, gpt, '01', '07', '06'], [now, claude, '07', '01', '06'])
+  const { html } = soldoutBody(data, camper, { kg: '8.1' })
+  const [kg, start, end, detail] = ['soldout-example:10', 'soldout-shift', 'soldout-mine', 'soldout-detail'].map((s) =>
+    html.indexOf(s),
+  )
+  assert.ok(kg >= 0 && kg < start && start < end && end < detail)
+  const shift = html.slice(start, end)
+  const { row, items } = personal(data, tent('8.1')).rows.find((entry) => entry.row.model === gpt)
+  const { camp, verdict } = items.find((item) => item.camp?.key === '07')
+  assert.notEqual(verdict.state, 'pass')
+  for (const text of [verdict.reason, camp.links[0][1], camp.checked, source(busan)])
+    assert.ok(shift.includes(esc(text)), text)
+  assert.ok(plain(shift).includes(`${modelName(row.model)} · ${shortWeek(row.week)} 주 원래 2번째`))
+  assert.ok(plain(shift).includes(`${modelName(claude)} · ${shortWeek(now)} 주 원래 1번째`))
+  // 같은 시설의 이유는 한 번만 적는다.
+  assert.equal(shift.split('class="soldout-drop"').length, 2)
+  const eight = soldoutBody(data, camper, { kg: '8' }).html
+  assert.match(eight, /soldout-shift/)
+  assert.doesNotMatch(eight, /soldout-drop/)
+})
+
 test('시설 이름을 이스케이프하고 임시 상태가 있을 때만 펼친다', () => {
   const data = fixture([now, gpt, '01', '06'])
   assert.match(soldoutBody(data, tent('8')).html, /&lt;삼락&gt;/)
@@ -282,4 +338,23 @@ test('4주 동안 부산항이 없으면 대신 열린 홈에만 목적을 보�
   const empty = show(built, homeRoute(built))
   assert.match(empty, /이 답변에서 확인할 수 있는 장소가 없어요/)
   assert.doesNotMatch(empty, purpose)
+})
+
+test('만석 표시는 기존 후보·사라진 후보·처음부터 후보 없음의 세 집합을 구분한다', () => {
+  const marks = (html) => ['kept','lost','blank'].map((kind) => html.split('class="punch-' + kind + '"').length - 1)
+  const data = real()
+  const show = (state) => soldoutBody(data, camper, state).html
+  assert.deepEqual(marks(show()), [0,20,4])
+  assert.match(plain(show()), /후보가 나온 20건 모두 부산항뿐이에요/)
+  assert.match(plain(show()), /부산 측정 24건 · 제외 20 · 기존 후보 없음 4/)
+  assert.match(plain(show({kg:'8.1'})), /남음 17 · 제외 6 · 기존 후보 없음 1/)
+  assert.match(plain(show({scope:'seat'})), /남음 20 · 기존 후보 없음 4/)
+  assert.deepEqual(marks(show({scope:'seat'})), [20,0,4])
+  assert.deepEqual(marks(show({kg:'8'})), [19,5,0])
+  assert.deepEqual(marks(show({kg:'8.1'})), [17,6,1])
+  assert.deepEqual(marks(show({kg:'10'})), [0,20,4])
+  assert.match(show(), /미확인 항목이 있는 13건/)
+  assert.deepEqual([...show({scope:'seat'}).matchAll(/data-do="spare:(\d+)"/g)].map(m=>m[1]), ['1','2','3','4','5','6'])
+  for (const st of [{scope:'port'}, {scope:'seat',kg:'8'}]) assert.doesNotMatch(show(st), /data-do="spare:/)
+  assert.doesNotMatch(soldoutBody(fixture(),camper).html, /punch-lost|부산항뿐이에요/)
 })

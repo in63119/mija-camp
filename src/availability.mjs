@@ -27,7 +27,7 @@ export function withoutPort(rows) {
   return rows.map((entry) => {
     const items = entry.items.filter(({ camp }) => camp?.key !== portKey)
     const matches = items.filter(({ verdict }) => verdict.state === 'pass')
-    return { ...entry, items, matches, left: leftOf(entry.row, entry.items, items, matches) }
+    return { ...entry, originalMatches: entry.matches, items, matches, left: leftOf(entry.row, entry.items, items, matches) }
   })
 }
 
@@ -67,11 +67,14 @@ export function availability(data, profile) {
 }
 
 // 부산항을 뺐을 때 두 조건의 첫 후보가 서로 다른 답변. 그런 답변이 있는 가장 최근 주만 준다.
+// dropped: 이전 첫 후보를 바뀐 조건으로 다시 판정한 결과
 export function firstShifts(data, from, to) {
   const [before, after] = [from, to].map((profile) => withoutPort(personal(data, profile).rows))
   const found = before.flatMap(({ index, row, matches: [one] }, i) => {
     const [other] = after[i].matches
-    return one && other && one.place.id !== other.place.id ? [{ index, row, from: one, to: other }] : []
+    if (!one || !other || one.place.id === other.place.id) return []
+    const dropped = after[i].items.find(({ place }) => place.id === one.place.id)
+    return [{ index, row, from: one, to: other, dropped }]
   })
   const latest = found
     .map(({ row }) => row.week)
@@ -92,6 +95,31 @@ const tallyText = {
 // 답하지 않은 측정이 있으면 측정 수와 답변 수를 나눠 적는다.
 const countOf = ({ rows, answered }) =>
   answered === rows.length ? `부산 답변 ${answered}건` : `부산 측정 ${rows.length}건 중 답변 ${answered}건`
+
+// 구멍 하나가 측정 한 건이다. 이미 후보가 없던 답변은 만석으로 잃은 수에 넣지 않는다.
+function punches(state, removePort) {
+  const { rows, total, answered } = state
+  const readable = answered - state.tally.unextracted
+  if (!readable) return `<p class="punch-empty">${answered ? '추출된 장소가 없어 비교를 보류했어요.' : '아직 답변이 없어 비교할 수 없어요.'}</p>`
+  const lost = removePort ? total - state.after : 0
+  const lead = !total ? '이 조건으로 확인한 후보가 없어요'
+    : lost === total ? `후보가 나온 ${lost}건 모두 부산항뿐이에요`
+    : lost ? `부산항만 후보였던 답변 ${lost}건이 빠져요`
+    : '후보가 있던 모든 답변에 후보가 남아요'
+  const marks = rows.map(({ originalMatches, matches }, i) => {
+    const kind = !originalMatches.length ? 'blank' : removePort && !matches.length ? 'lost' : 'kept'
+    return `<i class="punch-${kind}" style="--n:${i}"></i>`
+  }).join('')
+  const legend = [
+    total > lost && `남음 ${total - lost}`,
+    lost && `제외 ${lost}`,
+    answered > total && `기존 후보 없음 ${answered - total}`,
+    rows.length > answered && `무응답 ${rows.length - answered}`,
+  ].filter(Boolean)
+  return `<div class="punches"><b>${lead}</b><div aria-hidden="true">${marks}</div>
+    <small>부산 측정 ${rows.length}건 · ${legend.join(' · ')}</small>
+    ${!state.after && removePort && state.tally.check ? `<small class="punch-check">미확인 항목이 있는 ${state.tally.check}건은 직접 문의가 필요해요.</small>` : ''}</div>`
+}
 
 function breakdown(state) {
   const { rows, answered, tally, after } = state
@@ -166,21 +194,58 @@ function elsewhere(data, profile, example) {
     <small>${appeared}</small>
     ${ulsanSource(near)}
     ${official(camp)}
-    ${example ? '' : button('soldout-ulsan', `${sites.length ? '울산 자리 보기' : '울산 조건 확인하기'} ${ico('arrow')}`, 'light')}</div>`
+    </div>`
 }
 
-function shiftList(data, profile) {
-  const shifts = firstShifts(data, exampleProfile(profile, '8'), exampleProfile(profile, '8.1'))
+const exampleShifts = (data, profile) =>
+  firstShifts(data, exampleProfile(profile, '8'), exampleProfile(profile, '8.1'))
+
+// 예시를 고르기 전 안내. 실제로 첫 후보가 바뀐 답변이 있을 때만 그 첫 답변의 두 시설을 적는다.
+function weightPreview(data, profile) {
+  const [shift] = exampleShifts(data, profile)
+  if (!shift) return ''
+  const { from, to } = shift
+  return button(
+    'weight-preview',
+    `<b>100g 차이 보기</b> <small>8kg ${esc(from.camp.name)} → 8.1kg ${esc(to.camp.name)}</small>`,
+    'weight-preview',
+  )
+}
+
+// 8.1kg에서 빠진 이전 첫 후보. 같은 시설은 한 번만 적고 나온 답변을 모은다.
+function dropList(shifts) {
+  const found = new Map()
+  for (const { row, from, dropped } of shifts) {
+    if (!dropped || dropped.verdict.state === 'pass') continue
+    const seen = found.get(from.place.id) ?? { ...dropped, hits: [] }
+    seen.hits.push(`${esc(modelName(row.model))} · ${shortWeek(row.week)} 주 원래 ${from.place.rank}번째`)
+    found.set(from.place.id, seen)
+  }
+  return [...found.values()]
+    .map(
+      ({ camp, verdict, hits }) => `<div class="soldout-drop">
+      <p><b>${esc(camp.name)}</b> 8.1kg에서는 ${verdict.state === 'check' ? '확인 필요' : '후보에서 제외'}</p>
+      <p>${esc(verdict.reason)}</p>
+      ${hits.map((hit) => `<small>${hit}</small>`).join('')}
+      ${official(camp)}</div>`,
+    )
+    .join('')
+}
+
+function shiftList(data, profile, kg) {
+  const shifts = exampleShifts(data, profile)
   if (!shifts.length) return ''
   const side = (kg, { place, camp }) =>
     `<span><small>${kg}kg</small> <b>${place.rank}번째</b> ${esc(camp.name)}</span>`
-  return `<div class="soldout-shift"><h3>100g 차이로 첫 후보가 바뀌어요</h3>
+  return `<div class="soldout-shift" tabindex="-1"><h3>100g 차이로 첫 후보가 바뀌어요</h3>
     <ul>${shifts
       .map(
         ({ row, from, to }) => `<li><small>${esc(modelName(row.model))} · ${shortWeek(row.week)} 주 같은 답변</small>
       <div>${side('8', from)}${ico('arrow')}${side('8.1', to)}</div></li>`,
       )
-      .join('')}</ul></div>`
+      .join('')}</ul>
+    ${kg === '8.1' ? dropList(shifts) : ''}
+    <small>${link('부산 최신 원문 GenRank.com', source(busan))}</small></div>`
 }
 
 function seatResult(data, seats, example) {
@@ -188,9 +253,12 @@ function seatResult(data, seats, example) {
     return '<p>이 조건으로 부산항에서 고를 수 있는 다른 후보 자리가 없어요. ‘부산항 전체 제외’에서 다른 시설을 확인하세요.</p>'
   const port = data.camps.find((c) => c.key === portKey && c.slug === busan)
   const booking = port?.links[2]?.[1]
+  const choices = example ? '' : `<div class="spare-pitches" role="group" aria-label="다른 자리 번호로 이동">${seats
+    .map((n) => button('spare:' + n, n + '번', '', '부산항 ' + n + '번으로 이동'))
+    .join('')}</div>`
   return `<h3>부산항의 다른 후보 자리 ${seats.length}면</h3>
     <p class="soldout-seats">${ranges(seats)}번</p>
-    <p>A7만 마감됐다면 부산항은 그대로 후보예요. 다른 자리의 날짜와 잔여석은 NOL에서 확인하세요.</p>
+    <p>A7만 마감됐다면 부산항은 그대로 후보예요. 다른 자리의 날짜와 잔여석은 NOL에서 확인하세요.</p>${choices}
     ${booking && !example ? link('NOL에서 다른 자리 확인', booking, 'light') : ''}`
 }
 
@@ -207,21 +275,27 @@ export function soldoutBody(data, profile, { scope = 'port', kg = null } = {}) {
   const pick = (act, label, on) => button(act, label, '', '', `aria-pressed="${on}"`)
   const result = whole
     ? `${breakdown(state)}
-      ${['8', '8.1'].includes(kg) ? shiftList(data, profile) : ''}
       ${spots.length ? spotList(spots, example, state.rows) : pendingList(state.pending) + elsewhere(data, active, example)}`
-    : seatResult(data, seats, example)
+    : ''
   const html = `<div class="soldout-choice" role="group" aria-label="마감 가정">${pick('soldout-scope:seat', 'A7만 마감', !whole)}${pick('soldout-scope:port', '부산항 전체 제외', whole)}</div>
     <div id="soldout-result" tabindex="-1" class="${example ? 'is-example' : ''}">
       <p><span class="soldout-mode">${example ? '예시' : '내 조건'}</span> <b>${esc(condition)}</b></p>
       <div class="soldout-score"><p><small>지금 후보가 있는 답변</small><b>${total}<i>건</i></b></p>${ico('arrow')}<p class="${after ? '' : 'is-zero'}"><small>${premise}</small><b>${after}<i>건</i></b></p></div>
+      ${punches(state, whole || !seats.length)}
     </div>
-    ${busanSource(state.rows)}
+    <div class="punch-source"><span>${periodOf(state.rows.map(({ row }) => row))}</span> ${link('부산 질문 GenRank.com', source(busan))}</div>
+    ${whole && !spots.length && !example && nearby(data, profile)?.count ? button('soldout-ulsan', '울산 조건 확인하기 ' + ico('arrow'), 'detour') : ''}
+    ${whole ? '' : `<div class="soldout-detail seat-result">${seatResult(data, seats, example)}</div>`}
     <div class="soldout-try"><p>텐트와 한 마리라면? <small>실제 조건은 바뀌지 않아요</small></p>
+      ${whole && !example ? weightPreview(data, profile) : ''}
       <div class="soldout-choice" role="group" aria-label="텐트와 한 마리 체중 예시">${exampleWeights.map((w) => pick('soldout-example:' + w, w + 'kg', w === kg)).join('')}</div>
+      ${whole && ['8', '8.1'].includes(kg) ? shiftList(data, profile, kg) : ''}
       ${example ? button('soldout-mine', ico('reset') + ' 내 조건으로 돌아가기', 'light') : ''}</div>
+    ${busanSource(state.rows)}
     <div class="soldout-detail">${result}
       ${example ? '<p>예시에서는 이동하지 않아요. 내 조건으로 돌아가면 장소를 열 수 있어요.</p>' : ''}</div>
     <p class="soldout-note">만석을 가정한 비교예요. 실제 마감 여부나 빈자리는 조회하지 않았어요. ${link('질문 원문 GenRank.com', source(busan))}</p>
+    ${!example ? button('profile', ico('edit') + ' 우리 개 조건 바꾸기', 'light', '', 'aria-haspopup="dialog"') : ''}
     ${button('soldout-close', '비교 닫기', 'light')}`
   return {
     html,

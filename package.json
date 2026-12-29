@@ -6,13 +6,14 @@
     "node": ">=24.2"
   },
   "scripts": {
+    "trace": "node src/trace.mjs",
     "auto": "node src/sync.mjs --auto",
     "refresh": "node src/sync.mjs --refresh",
     "sync": "node src/sync.mjs",
     "build": "node src/build.mjs",
     "test": "node --test test/*.test.mjs",
     "start": "node src/serve.mjs",
-    "qa": "node test/browser.mjs && node test/motion.mjs && node test/postcard.mjs && node test/first.mjs && node test/story.mjs && node test/personal.mjs && node test/return.mjs && node test/withdraw.mjs && node test/arrival.mjs && node test/near.mjs && node test/route-order.mjs",
+    "qa": "node test/browser.mjs && node test/motion.mjs && node test/postcard.mjs && node test/first.mjs && node test/story.mjs && node test/personal.mjs && node test/return.mjs && node test/withdraw.mjs && node test/arrival.mjs && node test/near.mjs && node test/route-order.mjs && node test/decision.mjs",
     "covers": "node src/covers.mjs"
   },
   "devDependencies": {

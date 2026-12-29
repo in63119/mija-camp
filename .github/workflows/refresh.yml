@@ -2,6 +2,10 @@ name: Check GenRank and publish public data
 on:
   workflow_dispatch:
     inputs:
+      full:
+        description: 'Read all four weeks again (30 GETs). Manual run with an empty slot only.'
+        type: boolean
+        default: false
       slot:
         description: 'UTC slot for overdue checks only. Leave blank for one manual verification.'
         type: string
@@ -69,6 +73,7 @@ jobs:
         if: steps.window.outputs.due == 'true'
         env:
           PREVIOUS: ${{ steps.previous.outputs.file }}
+          MIJA_FULL_REFRESH: ${{ github.event_name == 'workflow_dispatch' && inputs.slot == '' && inputs.full && '1' || '0' }}
           GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
         run: node src/publish-live.mjs "$RUNNER_TEMP/latest.json" "$PREVIOUS"
 

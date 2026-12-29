@@ -251,7 +251,7 @@ function comparison(pitch, detail, interactive, who, near, soldout) {
       )
   const corner =
     together && soldout
-      ? '<a class="soldout-jump" href="#soldout-title" tabindex="-1" aria-controls="soldout">부산항이 만석이라면?</a>'
+      ? '<a class="soldout-jump" href="#soldout-title" tabindex="-1" aria-controls="soldout">부산항이 만석이라면? ↓</a>'
       : `<div class="pair" aria-hidden="true"><span>${ico('camper')} 캠핑카 ${ico('pass')}</span><span>${ico('paw')} ${dogLabel} ${ico(state)}</span></div>`
   return `<div id="result" role="region" tabindex="-1" class="verdict comparison ${state}" aria-labelledby="condition story-title" aria-describedby="story-why">
     <div class="line">
@@ -278,7 +278,7 @@ export function presentation(c, profile, pitch, ev, who = dogName(profile)) {
           ]
         : [
             '7번은 미자도 함께예요!',
-            '오토 1~7번이 미자와 함께 갈 자리예요. NOL에서 날짜를 고르고 A7의 잔여석을 확인하세요.',
+            '오토 1~7번까지 함께 갈 수 있어요. NOL에서 날짜와 A7의 잔여석을 확인하세요.',
           ]
   } else if (c.key === '01' && ev.state === 'pass' && profile.weights.length === 1 && selected) {
     detail[0] = gear === 'tent' ? pitch + '번, 미자랑 텐트 칠까요?' : pitch + '번은 미자도 함께예요.'
@@ -379,10 +379,11 @@ function workspace(
   // 저장한 조건으로 돌아와도 부산항 8번은 첫 화면이므로 장비나 체중과 상관없이 목적을 적는다.
   // 첫 화면의 높이를 늘리지 않도록 목적을 출처와 같은 줄에 둔다. 좁은 화면의 출처는 그림 위에 겹친다.
   const landing = port ? pitch === 8 : isFallbackHome(data, view)
+  const measurement = esc(modelName(view.model)) + ' ' + c.rank + '번째'
   const lead =
     landing
-      ?`<span class="purpose">우리 개와 함께 갈 캠핑 자리를 찾아요</span> <span class="purpose-source">${context}<a class="purpose-link" href="${esc(source(slug))}#model-answers" target="_blank" rel="noopener noreferrer" aria-label="GenRank.com 최신 원문, 새 창"></a></span>`
-      : context
+      ?`<span class="purpose"><b>예약 전</b> 우리 개와 함께 갈 캠핑 자리를 찾아요</span> <span class="purpose-source">${context}<a class="purpose-link" href="${esc(source(slug))}#model-answers" target="_blank" rel="noopener noreferrer" aria-label="GenRank.com 최신 원문, 새 창"></a></span>`
+      : `<a class="scene-origin" href="${esc(source(slug))}#model-answers" target="_blank" rel="noopener noreferrer" aria-label="${esc(week)} 주 · ${measurement} · GenRank.com 최신 원문, 새 창">${shortWeek(week)} 주 · ${measurement} · 최신 원문 ↗</a>`
   const scene = `<section class="stage${port ? ' port' : ''}">
  <div class="stagehead"><div><div class="eyebrow">${ico('pin')} ${lead}</div><h1>${esc(c.name)}</h1></div>
  ${c.key ? button('share', ico('share') + ' 카드 공유', 'card-open') : ''}</div>

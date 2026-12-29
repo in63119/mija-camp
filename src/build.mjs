@@ -46,7 +46,7 @@ const js = buildSync({
   format: 'iife',
   platform: 'browser',
 }).outputFiles[0].text
-const css = ['screen', 'motion', 'postcard', 'welcome', 'notebook', 'personal', 'weekly', 'provenance', 'opening', ...(live ? ['live'] : [])]
+const css = ['screen', 'motion', 'postcard', 'welcome', 'notebook', 'personal', 'weekly', 'provenance', 'opening', 'decision', ...(live ? ['live'] : [])]
   .map((name) => text('src/' + name + '.css'))
   .join('\n')
 const catalogCss = headingCss(css) + '\n' + text('src/catalog.css')
@@ -87,6 +87,10 @@ function page(route, path, catalog) {
  <body id="top"><div id="mast">${nav(profile, camps.length)}</div>${notice}
  ${catalog ? catalogPath(pageData) : ''}${above ? guide : ''}<main>${frame(pageData, view, workspace(data, view, profile, pitch, false))}</main>${above ? '' : guide}
  <footer>${status}미자는 7번까지　·　규정 확인 2026.12.28~29·　예약 가능 여부는 공식 예약처에서 확인하세요.
+ <details class="supply"><summary>AI 답변은 어디서 왔나요?</summary><p>출처 GenRank.com · ${esc(weeks.at(-1))} ~ ${esc(weeks[0])} 시작 주 · 빌드에 포함한 ${answers.length}건</p>
+ <p>수집기가 GenRank.com API에서 완료 주와 질문별 장소 순서를 읽어요. 운영사 수칙을 따로 대조해 자리 번호를 정합니다. 체중과 이름은 전송하지 않아요.</p>
+ <a href="https://github.com/in63119/mija-camp/blob/main/genrank-api.js" target="_blank" rel="noopener noreferrer">API 호출 코드 ↗</a>
+ <a href="https://github.com/in63119/mija-camp/actions/workflows/refresh.yml" target="_blank" rel="noopener noreferrer">수집 기록 ↗</a></details>
  <details><summary>질문과 캠핑장별 바로가기</summary><div><a href="${base}camping/${index}">캠핑 카테고리</a>${[...new Set(camps.map((x) => x.slug))].map((s) => `<a href="${base}q/${s}/${index}">${camps.find((c) => c.slug === s).label} 질문</a>`).join('')}${camps
    .map((x) => `<a href="${base}camp/${x.key}/${index}">${esc(x.name)}</a>`)
    .join('')}</div></details></footer>

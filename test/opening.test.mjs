@@ -102,3 +102,27 @@ test('view.mjs를 직접 import하지 않는다', () => {
   const code = readFileSync(new URL('../src/opening.mjs', import.meta.url), 'utf8')
   assert.doesNotMatch(code, /from '\.\/view\.mjs'/)
 })
+
+test('한 곳으로 겹친다는 제목은 실제 부산항만 남는 조건에서만 쓴다', () => {
+  const data = model(answer([port(1)]), answer([other(1), port(2)]))
+  const title = profile => render(data, profile).html.match(/<strong class="opening-title">(.+?)<\/strong>/)[1].replace(/<[^>]*>/g, '')
+  assert.equal(title(profile), '답변 2건, 후보는 부산항 한 곳')
+  assert.doesNotMatch(title({ ...profile, weights: ['15'] }), /부산항 한 곳/)
+  data.camps.push({ id: 'other', key: '06', slug, name: '삼락' })
+  assert.doesNotMatch(title({ ...profile, weights: ['8'], gear: 'tent' }), /부산항 한 곳/)
+  data.answers[0].places = [other(1)]
+  data.answers[1].places = [other(2)]
+  assert.doesNotMatch(title({ ...profile, weights: ['8'], gear: 'tent' }), /부산항 한 곳/)
+})
+
+test('8kg과 8.1kg에서도 첫 제목이 실제 답변 건수와 시설 수를 구분한다', () => {
+  const data = {
+    ...JSON.parse(readFileSync(new URL('../data/answers.json', import.meta.url))),
+    camps: JSON.parse(readFileSync(new URL('../data/camps.json', import.meta.url))),
+  }
+  for (const [kg, expected] of [['8','답변 24건, 후보는 3곳'], ['8.1','답변 23건, 후보는 2곳']]) {
+    const { html } = render(data, { ...profile, gear: 'tent', weights: [kg] })
+    const title = html.match(/<strong class="opening-title">(.+?)<\/strong>/)[1].replace(/<[^>]*>/g, '')
+    assert.equal(title, expected)
+  }
+})

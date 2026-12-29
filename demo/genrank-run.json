@@ -1,0 +1,87 @@
+{
+  "source": "GenRank.com",
+  "checked": "2026-12-29T10:55:34.689Z",
+  "execution": "local Node.js 24.22.1 · MIJA_FULL_REFRESH=1 node src/publish-live.mjs",
+  "requests": [
+    "GET /api/v2/runs · 2",
+    "GET /api/v2/questions/{slug}/results · 28"
+  ],
+  "comparison": "Compare sanitized answer rows by slug, model and week. SHA-256 over JSON.stringify of answers sorted by [slug, week, model].join().localeCompare in Node.js.",
+  "weeks": [
+    "2026-12-27",
+    "2026-12-20",
+    "2026-12-13",
+    "2026-12-06"
+  ],
+  "measurements": 168,
+  "sha256": "a7b3644fa155c46836f09fc09b2fe9a333b5bdf22b785cde29e9b3481147eef0",
+  "storedSHA256": "a7b3644fa155c46836f09fc09b2fe9a333b5bdf22b785cde29e9b3481147eef0",
+  "changed": 0,
+  "busan": {
+    "first": 7,
+    "total": 20,
+    "unique": 1,
+    "after": 0,
+    "tally": {
+      "pass": 0,
+      "check": 13,
+      "block": 11,
+      "only": 0,
+      "unextracted": 0,
+      "silent": 0
+    },
+    "answered": 24
+  },
+  "gpt": {
+    "slug": "places-campsites--busan",
+    "week": "2026-12-27",
+    "model": "openai/gpt-6-luna",
+    "at": "2026-12-26T19:22:04.626+00:00",
+    "places": [
+      {
+        "id": "3f61b302-58e3-4635-abd0-499ff4d011a1",
+        "name": "영도마리노 오토캠핑장",
+        "rank": 1
+      },
+      {
+        "id": "10fcc8d9-47b9-4402-abd0-834cce1c6bbd",
+        "name": "부산항 힐링야영장",
+        "rank": 2
+      }
+    ]
+  },
+  "pitches": [
+    {
+      "pitch": 8,
+      "state": "block"
+    },
+    {
+      "pitch": 7,
+      "state": "pass"
+    }
+  ],
+  "shifts": [
+    {
+      "week": "2026-12-27",
+      "model": "serpapi/google-ai-overview",
+      "from": {
+        "id": "fdae1224-f973-4e81-8815-811c46a138fc",
+        "name": "화명오토캠핑장",
+        "rank": 3
+      },
+      "to": {
+        "id": "959df23f-14af-437e-92ac-e014e65972d3",
+        "name": "삼락오토캠핑장",
+        "rank": 5
+      }
+    }
+  ],
+  "sourceSHA256": {
+    "genrank-api.js": "38426cd612c264512272c5358c925cf9af0584dc95f4705d42f657464a93b0f9",
+    "src/sync.mjs": "f48669c4a57f7a7b3978f313ad1ab4d8271add7d836d163bc8f4857b1decc3ca",
+    "src/publish-live.mjs": "f7041eea02607b49afbbe9685adb75799f7b8ef0455bee3226e7f00153e0b1a4",
+    "src/live-feed.mjs": "95bb96a294d6d7b828827d774203bcf4874f10c49bffc1ea502402409617ff42",
+    "src/measurement.mjs": "0dbc722d04c01ac694297a8bf4a51863eb0a659479b37f8de043ee124a3b2589",
+    "src/references.mjs": "91558eda1756289fa6ea3088c35024e5060833f1bfba4136bc6fa9b0871bf076"
+  }
+}

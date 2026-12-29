@@ -1,5 +1,5 @@
 import { alternatives, digest, newsCard } from './arrival.mjs'
-import { exampleWeights, routeCard, routeTarget, soldoutBody, soldoutCard } from './availability.mjs'
+import { availability, exampleWeights, routeCard, routeTarget, soldoutBody, soldoutCard } from './availability.mjs'
 import { catalogSection, frame, leads, openView } from './catalog.mjs'
 import { busan, summarize, comparisonPair } from './evidence.mjs'
 import { compareProofs, compareReadout, notebook } from './notebook.mjs'
@@ -612,13 +612,13 @@ document.addEventListener(
     }
     const edges = dialog.open && tapEdges[overlay]
     const boundary =
-      e.target.closest('[data-do="live-apply"],[data-do="live-show"],[data-do="history"],[data-do="notes"],[data-do="personal"],[data-do="news"],[data-do^="near-"],[data-do^="route-"],[data-do^="soldout-"],#soldout-title,#near-title,.near-jump,.soldout-jump,.opening-ticket,.to-seven') ||
+      e.target.closest('[data-do="live-apply"],[data-do="live-show"],[data-do="history"],[data-do="notes"],[data-do="personal"],[data-do="news"],[data-do^="near-"],[data-do^="route-"],[data-do^="soldout-"],.soldout button,#soldout-title,#near-title,.near-jump,.soldout-jump,.opening-ticket,.to-seven') ||
       (edges && (e.target === dialog || e.target.closest(edges)))
     // 버튼을 누른 자리에 예약 링크가 나타나거나, 새 탭 링크를 두 번 누를 수 있다.
     // 이때는 같은 자리의 링크만 막는다.
     const linksOnly = !boundary && (e.target === dialog || e.target.closest('button,a[target="_blank"]'))
     if (boundary || linksOnly) {
-      const go = e.target.closest('.go-place,.other-go,.soldout-go,.near-go,.route-go,.near-return,.near-jump,.live-top')
+      const go = e.target.closest('.go-place,.other-go,.soldout-go,.spare-pitches button,.weight-preview,.near-go,.route-go,.near-return,.near-jump,.live-top')
       notebookTap = tapOf(e, Boolean(linksOnly), Boolean(go))
     }
   },
@@ -666,7 +666,7 @@ function edit() {
  ${isCar ? `<div class="fields"><label class="vehicle">차종 ${select('차종', 'vehicle', types, draft.vehicle)}</label>${field('length', '차량 전장 (선택)', draft.length, 'm')}</div>` : ''}</fieldset>
  <p class="hint">선택 정보는 규정에 필요할 때만 사용해요. 이 창에서 입력한 값은 서버로 보내지 않아요.</p>
  <div class="remember"><label class="opt"><input type="checkbox" id="remember" autocomplete="off"${keep ? ' checked' : ''}> 이 브라우저에 기억하기</label>${memory.raw !== null ? button('forget', '저장값 지우기', 'light') : ''}
- <p>이름과 조건을 이 브라우저에만 저장해요. 함께 쓰는 기기라면 선택하지 마세요.${stored}</p><p role="status" id="remember-note"></p></div>
+ <p>다음 주에도 같은 조건으로 달라진 후보를 볼 수 있어요. 이름과 조건을 이 브라우저에만 저장해요. 함께 쓰는 기기라면 선택하지 마세요.${stored}</p><p role="status" id="remember-note"></p></div>
  <p class="err" role="alert" id="validation"></p>
  <div class="actions">${button('reset', ico('reset') + ' 초기화', 'light')}<button class="primary">조건 적용 ${ico('arrow')}</button></div></form>`,
   )
@@ -961,10 +961,18 @@ function share() {
       week: view.week,
       model: modelName(view.model),
     }
+    const backup = []
+    if (c.key === '01' && pitch === 7 && ev.state === 'pass') {
+      const { answered, total, after, seats } = availability(data, dogs)
+      if (seats.length) backup.push('A7이 찼다면 ' + seats.join('·') + '번도 예약처에서 확인해 주세요.')
+      if (answered && total)
+        backup.push(`부산 AI 답변 ${answered}건 중 후보가 있는 답변은 ${total}건, 부산항을 빼면 ${after}건입니다. (${data.weeks.at(-1)}~${data.weeks[0]} 시작 주)`)
+    }
     const lines = [
       `${c.name}${pitch ? ' ' + pitch + '번' : ''} · ${stateName[ev.state]}`,
       gearName[gear] + ' · 반려견 ' + info.count + '마리',
       ...detail,
+      ...backup,
       ev.state === 'check'
         ? ev.ask
         : ev.state === 'block'
@@ -1161,12 +1169,33 @@ document.addEventListener('click', (e) => {
     case 'soldout-scope':
       if (['seat', 'port'].includes(val)) renderSoldout(target.dataset.do, { scope: val })
       break
+    case 'weight-preview':
+      renderSoldout('weight-preview', { kg: '8.1' })
+      {
+        const shift = document.querySelector('.soldout-shift')
+        if (shift) {
+          shift.focus({ preventScroll: true })
+          const score = $('soldout-result')
+          if (shift.getBoundingClientRect().bottom - score.getBoundingClientRect().top <= innerHeight - 20)
+            score.scrollIntoView({ block: 'start' })
+          else shift.scrollIntoView({ block: 'center' })
+        }
+      }
+      break
     case 'soldout-example':
       if (exampleWeights.includes(val)) renderSoldout(target.dataset.do, { kg: val })
       break
     case 'soldout-mine':
       renderSoldout(target.dataset.do, { kg: null })
       break
+    case 'spare': {
+      const n = Number(val)
+      if (pitch !== 7 || view.focus?.key !== '01' || soldout?.scope !== 'seat' || soldout.kg ||
+          soldout.key !== soldoutKey() || !availability(data, profile).seats.includes(n)) break
+      pitch = n
+      redraw({ focus: true })
+      break
+    }
     case 'soldout-close':
       clearSoldout()
       $('soldout').open = false

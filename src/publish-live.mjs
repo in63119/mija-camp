@@ -1,5 +1,6 @@
 // 사용: node src/publish-live.mjs <출력 latest.json> [이전 latest.json]
 // 이전 파일을 생략하거나 빈 문자열이면 data/answers.json에서 시작한다.
+import { regressed } from './measurement.mjs'
 import { appendFileSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { kstSunday, parseFeed, parseSnapshot, pinsOf } from './live-feed.mjs'
@@ -34,6 +35,8 @@ export async function nextFeed({ key, seed, previous = null, collect, now = () =
     at = now()
     const current = kstSunday(at)
     if (next.weeks[0] > current || Date.parse(next.captured) > at.getTime() || leaks(next)) throw new Error('invalid result')
+    // 내려받은 시각이 새로워도 동일 측정이 과거로 돌아간 묶음은 게시하지 않는다.
+    if (regressed(kept.answers, next.answers)) throw new Error('previous measurement')
     if (isBehind(next, kept)) state = 'pending'
     else {
       state = next.weeks[0] === current ? 'ok' : 'pending'
@@ -51,13 +54,18 @@ export async function nextFeed({ key, seed, previous = null, collect, now = () =
 async function main([out, previous]) {
   if (!out) throw new Error('output missing')
   const read = (file) => JSON.parse(readFileSync(file, 'utf8'))
+  let counts
   const feed = await nextFeed({
     key: process.env.GENRANK_API_KEY,
     seed: read('data/answers.json'),
     previous: previous ? read(previous) : null,
     collect: (options) =>
       Promise.race([
-        collect(options),
+        collect({
+          ...options,
+          full: process.env.MIJA_FULL_REFRESH === '1',
+          onCollected: (value) => { counts = value },
+        }),
         sleep(LIMIT).then(() => {
           throw new Error('timeout')
         }),
@@ -65,6 +73,17 @@ async function main([out, previous]) {
   })
   writeFileSync(out, JSON.stringify(feed) + '\n')
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `state=${feed.state}\n`)
+  if (counts && feed.state !== 'failed') {
+    const log = [
+      '### GenRank.com API · ' + feed.checked,
+      '- GET /api/v2/runs · ' + counts.runs,
+      '- GET /api/v2/questions/{slug}/results · ' + counts.results,
+      '- 저장 자료 · ' + feed.weeks.join(' / ') + ' · ' + feed.answers.length + '건',
+      '- 이번 실행에서 정상 응답으로 읽은 요청 수입니다. 아래 발행 단계에서 공개 여부를 확인하세요.',
+    ].join('\n')
+    console.log(log)
+    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, log + '\n')
+  }
   console.log(`공개 자료 준비 완료: ${feed.state}`)
 }
 

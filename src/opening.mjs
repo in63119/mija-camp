@@ -21,6 +21,9 @@ export function opening(data, profile) {
   const missing = rows.filter(({ state }) => state === 'unextracted').length
   const readable = answered - missing
   const [headline, reason] = message(result, readable)
+  const onlyPort = unique === 1 && rows.every(({ matches }) => matches.every(({ camp }) => camp.key === '01'))
+  const places = onlyPort ? '부산항 한 곳' : unique + '곳'
+  const title = total > first ? `답변 ${total}건, 후보는 <em>${places}</em>` : headline
   const count =
     answered === rows.length ? `답변 ${answered}건` : `측정 ${rows.length}건 중 답변 ${answered}건`
   const note = [reason, readable && missing ? `장소가 추출되지 않은 답변 ${missing}건이 있어요.` : '']
@@ -35,9 +38,13 @@ export function opening(data, profile) {
   return `<div class="opening"><button type="button" class="opening-ticket" data-do="personal" aria-haspopup="dialog">
     <span class="opening-head"><span class="opening-source">${paw}<span>최근 ${data.weeks.length}주 부산 ${count} · 규정상 후보</span></span>
       <span class="opening-period">측정 주 ${period}</span>
-      <strong class="opening-title">${headline}</strong></span>
+      <strong class="opening-title">${title}</strong></span>
     <span class="opening-steps">${step('first', '첫 장소만', first, '건')} ${step('all', '끝까지 읽으면', total, '건')} ${step('unique', '겹친 곳 빼면', unique, '곳')}</span>
     ${note ? `<span class="opening-note">${note}</span>` : ''}
     <span class="opening-go"><span>답변별로 보기</span>${arrow}</span>
-  </button></div>`
+  </button>
+  <div class="ticket-foot">
+    <a href="https://www.genrank.com/ko-kr/q/places-campsites--busan#model-answers" target="_blank" rel="noopener noreferrer">출처 GenRank.com ↗</a>
+    <span>${total > first ? headline : '표를 눌러 근거 보기 ↑'}</span>
+  </div></div>`
 }

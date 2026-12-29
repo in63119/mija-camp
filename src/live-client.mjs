@@ -225,7 +225,11 @@ export function startLive({ data, canReplace, replace, sync }) {
     const { tone, title, detail, say } = text
     $('live').dataset.tone = tone
     write('live-title', title)
-    write('live-detail', detail)
+    const savedWeek = data.weeks[0].replaceAll('-', '.')
+    const fallback = tone === 'warn' || state.slow
+      ? ` ${savedWeek} 주까지의 답변으로 자리와 수칙을 계속 확인할 수 있어요.`
+      : ''
+    write('live-detail', detail + fallback)
     const saved = kst(data.captured) ?? '시각 기록 없음'
     const times = !state.feed
       ? [`저장 자료 ${saved}`]

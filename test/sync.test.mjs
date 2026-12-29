@@ -95,6 +95,7 @@ test('최근 공통 완료 4주, 28개 질문, 168개 응답만 보존하고 순
   assert.equal(new Set(result.answers.map((a) => [a.week, a.slug, a.model].join('|'))).size, 168)
   assert.equal(calls.length, 30)
   for (const { url, options } of calls) {
+    assert.equal(options.method, 'GET')
     assert.equal(url.origin, 'https://www.genrank.com')
     assert.equal(url.searchParams.get('language'), 'ko')
     assert.equal(url.href.includes(key), false)
@@ -375,6 +376,7 @@ function sandbox(t) {
   const cwd = mkdtempSync(join(tmpdir(), 'dubu-sync-'))
   t.after(() => rmSync(cwd, { recursive: true, force: true }))
   mkdirSync(join(cwd, 'src'))
+  copyFileSync(new URL('../genrank-api.js', import.meta.url), join(cwd, 'genrank-api.js'))
   copyFileSync(new URL('../src/sync.mjs', import.meta.url), join(cwd, 'src', 'sync.mjs'))
   copyFileSync(new URL('../src/references.mjs', import.meta.url), join(cwd, 'src', 'references.mjs'))
   const dir = join(cwd, 'data')
@@ -542,4 +544,44 @@ test('원격·캐시 양쪽에서 인용 주소의 인증 정보·추적·중복
   saved.answers[0].citations = observed
   const again = await session().run(saved)
   assert.deepEqual(again.answers[0].citations, [valid])
+})
+
+test('실제 기본 어댑터에서 새로 읽은 GET과 캐시를 분리하고 전량 조회에도 역행은 거부한다', async (t) => {
+  const calls = []
+  const log = []
+  t.mock.method(globalThis, 'fetch', async (url, opts) => {
+    assert.equal(opts.method, 'GET')
+    assert.equal(opts.headers.Authorization, 'Bearer ' + key)
+    calls.push(new URL(url).pathname)
+    return Response.json(fixture(url, weeks, port, yeongdo))
+  })
+  const run = (previous, full) => collect({ previous, full, key, delay: 0, onCollected: (n) => log.push(n) })
+  const original = await run()
+  await run(original)
+  await run(original, true)
+  await assert.rejects(run({ ...original, weeks: ['2027-01-03'] }, true), /이전 회차/)
+  assert.deepEqual(log, [{ runs: 2, results: 28 }, { runs: 2, results: 0 }, { runs: 2, results: 28 }])
+  assert.equal(calls.filter((p) => p === '/api/v2/runs').length, 8)
+  assert.equal(calls.filter((p) => p === '/api/v2/questions/places-campsites--busan/results').length, 8)
+  assert.equal(calls.length, 64)
+})
+
+test('401·시간 초과·본문 유실은 성공 기록을 남기지 않고 키를 노출하지 않는다', async () => {
+  for (const issue of [
+    () => new Response(key, { status: 401 }),
+    () => { throw new Error(key) },
+    () => ({ status: 200, json: () => Promise.reject(new Error(key)) }),
+  ]) {
+    let sent = 0, logged = 0
+    const run = (secret) => collect({
+      key: secret,
+      fetchImpl: () => { sent++; return issue() },
+      onCollected: () => logged++,
+    })
+    await assert.rejects(run('  '), /GENRANK_API_KEY/)
+    assert.equal(sent, 0)
+    await assert.rejects(run(key), (e) => !e.stack.includes(key) && /401|JSON/.test(e.message))
+    assert.equal(sent, 1)
+    assert.equal(logged, 0)
+  }
 })

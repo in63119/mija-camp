@@ -1,4 +1,5 @@
 // 발행(Node)과 화면(브라우저)이 함께 쓰는 공개 자료 검증. Node 전용 모듈을 import하지 않는다.
+import { regressed } from './measurement.mjs'
 import { publicReferences } from './references.mjs'
 
 export const FEED_URL = 'https://raw.githubusercontent.com/in63119/mija-camp/live/latest.json'
@@ -136,6 +137,7 @@ const fingerprint = ({ weeks, answers }) =>
 /** 화면의 자료와 비교해 'same' | 'behind' | 'new'. */
 export function relation(shown, feed) {
   if (fingerprint(shown) === fingerprint(feed)) return 'same'
+  if (regressed(shown.answers, feed.answers)) return 'behind'
   if (feed.weeks[0] !== shown.weeks[0]) return feed.weeks[0] < shown.weeks[0] ? 'behind' : 'new'
   return Date.parse(feed.captured) <= Date.parse(shown.captured) ? 'behind' : 'new'
 }
