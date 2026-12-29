@@ -2,9 +2,13 @@
 
 **캠핑카는 8번에 들어갑니다. 미자는 못 들어갑니다. 한 칸 옆 7번은 어떨까요?**
 
-[미자와 함께 자리 찾기](https://dubu-camp-play.vercel.app/) · [30초 시연 영상](https://www.youtube.com/watch?v=H-e1VrqYZVs) · [부산 운영 자료](BUSAN-SOURCES.md) · [다른 지역의 근거](NEAR-SOURCES.md)
+[미자와 함께 자리 찾기](https://dubu-camp-play.vercel.app/) · [30초 시연 보기 · 한국어 자막](https://www.youtube.com/watch?v=0W9gfoJiYU8) · [부산 운영 자료](BUSAN-SOURCES.md) · [다른 지역의 근거](NEAR-SOURCES.md)
 
-[![미자는 7번까지 — 브린들 퍼그 미자와 함께하는 부산항 캠핑](demo/thumbnail.png)](https://www.youtube.com/watch?v=H-e1VrqYZVs)
+[![캠핑카는 되는데 미자는 안 돼요? 8번에서 멈춘 미자와 함께 30초 시연 보기](demo/mija-30s.jpg)](https://www.youtube.com/watch?v=0W9gfoJiYU8)
+
+**부산 AI 답변 24건 중 20건에서 미자와 갈 곳을 찾았습니다. 그런데 20건 모두 같은 캠핑장이었어요.**
+
+[00:09 첫 장소만 보면 7건, 끝까지 읽으면 20건](https://www.youtube.com/watch?v=0W9gfoJiYU8&t=9s) · [00:17 부산항이 만석이라면?](https://www.youtube.com/watch?v=0W9gfoJiYU8&t=17s) · [00:20 울산 황방산 101번 찾기](https://www.youtube.com/watch?v=0W9gfoJiYU8&t=20s)
 
 GenRank.com API가 기록한 AI 답변의 장소와 순서를 캠핑장 운영 수칙에 대조합니다. 반려견의 체중과 마릿수, 캠핑 장비가 달라지면 같은 답변에서 찾을 수 있는 자리도 달라집니다.
 
