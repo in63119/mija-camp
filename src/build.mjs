@@ -5,7 +5,10 @@ import { buildSync } from 'esbuild'
 import { acquire, commit, pathsOf, recover } from './refresh.mjs'
 import { pinsOf } from './live-feed.mjs'
 import { kst } from './provenance.mjs'
-import { button, create, homeRoute, initial, nav, workspace, esc } from './view.mjs'
+import { button, homeRoute, initial, nav, workspace, esc } from './view.mjs'
+import {
+  catalogPath, catalogSection, frame, headingCss, leads, openView, pageInfo, rowFor, siteFiles,
+} from './catalog.mjs'
 const text = (p) => readFileSync(p, 'utf8')
 const args = process.argv.slice(2)
 const staged = args.length > 0
@@ -43,9 +46,10 @@ const js = buildSync({
   format: 'iife',
   platform: 'browser',
 }).outputFiles[0].text
-const css = ['screen', 'motion', 'postcard', 'welcome', 'notebook', 'personal', 'weekly', 'provenance', ...(live ? ['live'] : [])]
+const css = ['screen', 'motion', 'postcard', 'welcome', 'notebook', 'personal', 'weekly', 'provenance', 'opening', ...(live ? ['live'] : [])]
   .map((name) => text('src/' + name + '.css'))
   .join('\n')
+const catalogCss = headingCss(css) + '\n' + text('src/catalog.css')
 const home = homeRoute(data)
 const status = live
   ? `<section id="live" class="live" data-tone="wait" aria-label="자료 자동 확인"><div class="live-copy"><p><b id="live-title">저장된 자료예요</b> <span id="live-detail"></span></p><p id="live-time">저장 자료 ${kst(data.captured) ?? '시각 기록 없음'}</p></div>
@@ -56,21 +60,33 @@ const notice = live ? button('live-show', '<b></b><span></span>', 'live-top', ''
 const profile = initial()
 const site = process.env.SITE_URL ? new URL(process.env.SITE_URL).origin : null
 const coverPath = (path) => 'covers/' + (path ? path.slice(0, -1).replaceAll('/', '-') : 'home') + '.png'
-function page(route, path, title) {
-  const view = create(data, route),
+const published = []
+function page(route, path, catalog) {
+  const base = path === 'camping/' ? '../' : path ? '../../' : './'
+  const pageData = { ...data, route, home, ...(catalog && { catalog: { ...catalog, base } }) }
+  const view = openView(pageData),
     c = view.focus
   const pitch = { '01': 8, '09': 9, 10: 103, 17: 104 }[c?.key] ?? null
-  const payload = JSON.stringify({ ...data, route, home }).replaceAll('<', '\\u003c')
-  const desc = `${title}에서 반려견과 캠핑카가 함께 들어갈 수 있는지 시설별 수칙을 확인하세요. ${view.week} 주 GenRank.com 데이터.`
-  const base = path === 'camping/' ? '../' : path ? '../../' : './'
+  const payload = JSON.stringify(pageData).replaceAll('<', '\\u003c')
+  const homeTitle = '반려견 동반 캠핑장 자리 찾기'
+  const { title, description: desc } = catalog
+    ? pageInfo(camps, catalog)
+    : {
+        title: homeTitle,
+        description: `${homeTitle}에서 반려견과 캠핑카가 함께 들어갈 수 있는지 시설별 수칙을 확인하세요. ${view.week} 주 GenRank.com 데이터.`,
+      }
   const cover = (site ? site + '/' : base) + coverPath(path)
+  const canonical = site
+    ? `<link rel="canonical" href="${esc(site + '/' + path)}"><meta property="og:url" content="${esc(site + '/' + path)}">`
+    : ''
+  const guide = catalog ? catalogSection(pageData) : ''
+  const above = leads(pageData)
   const html = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#faf8ef"><title>${esc(title)} · 미자는 7번까지</title>
- <meta name="description" content="${esc(desc)}"><meta property="og:image" content="${esc(cover)}"><meta property="og:title" content="${esc(title)} · 미자는 7번까지"><meta property="og:description" content="${esc(desc)}"><style>${css}</style></head>
+ <meta name="description" content="${esc(desc)}"><meta property="og:image" content="${esc(cover)}"><meta property="og:title" content="${esc(title)} · 미자는 7번까지"><meta property="og:description" content="${esc(desc)}">${canonical}<style>${catalog ? catalogCss : css}</style></head>
  <body id="top"><div id="mast">${nav(profile, camps.length)}</div>${notice}
- <main>${workspace(data, view, profile, pitch, false)}</main>
+ ${catalog ? catalogPath(pageData) : ''}${above ? guide : ''}<main>${frame(pageData, view, workspace(data, view, profile, pitch, false))}</main>${above ? '' : guide}
  <footer>${status}미자는 7번까지　·　규정 확인 2026.12.28~29·　예약 가능 여부는 공식 예약처에서 확인하세요.
  <details><summary>질문과 캠핑장별 바로가기</summary><div><a href="${base}camping/index.html">캠핑 카테고리</a>${[...new Set(camps.map((x) => x.slug))].map((s) => `<a href="${base}q/${s}/index.html">${camps.find((c) => c.slug === s).label} 질문</a>`).join('')}${camps
-   .filter((x) => rowFor(x))
    .map((x) => `<a href="${base}camp/${x.key}/index.html">${esc(x.name)}</a>`)
    .join('')}</div></details></footer>
  <dialog id="modal" aria-labelledby="pop-title"><div id="panel"></div></dialog><div class="sr" id="status" role="status"></div>
@@ -78,23 +94,25 @@ function page(route, path, title) {
   if (/grk_[a-z\d]{16}|response_text|GENRANK_API_KEY/i.test(html)) throw Error('출력 필드 확인 필요')
   mkdirSync(join(paths.site, path), { recursive: true })
   writeFileSync(join(paths.site, path, 'index.html'), html)
-}
-function rowFor(c) {
-  return answers.find((r) => r.slug === c.slug && r.places.some((p) => p.id === c.id))
+  published.push(path)
 }
 mkdirSync(paths.site)
-page(home, '', '반려견 동반 캠핑장 자리 찾기')
-page(home, 'camping/', `반려견 동반 캠핑장 ${camps.length}곳`)
-for (const slug of new Set(camps.map((x) => x.slug)))
-  page({ slug }, 'q/' + slug + '/', camps.find((x) => x.slug === slug).label + ' 캠핑장 추천')
+page(home, '')
+page(home, 'camping/', { type: 'camping' })
+for (const slug of new Set(camps.map((x) => x.slug))) page({ slug }, 'q/' + slug + '/', { type: 'question', slug })
 for (const c of camps) {
-  const r = rowFor(c)
-  if (r) page({ slug: r.slug, model: r.model, week: r.week, id: c.id }, 'camp/' + c.key + '/', c.name)
+  // 최근 답변에서 사라진 시설도 주소와 규정 안내는 유지한다.
+  const r = rowFor(data, c)
+  const route = r ? { slug: r.slug, model: r.model, week: r.week, id: c.id } : { slug: c.slug, id: c.id }
+  page(route, 'camp/' + c.key + '/', { type: 'camp', key: c.key })
 }
+if (published.length !== 41) throw Error('정적 문서 수 확인 필요')
+if (site)
+  for (const [name, body] of Object.entries(siteFiles(site, published))) writeFileSync(join(paths.site, name), body)
 if (existsSync('covers')) cpSync('covers', join(paths.site, 'covers'), { recursive: true })
 if (lock) {
   if (!lock.owned()) throw Error('빌드 중에 잠금을 잃었습니다.')
   commit(paths)
   lock.release()
 }
-console.log('정적 문서 생성 완료 · ' + weeks[0] + ' 주 · ' + camps.filter(rowFor).length + '곳')
+console.log('정적 문서 생성 완료 · ' + weeks[0] + ' 주 · ' + camps.length + '곳')

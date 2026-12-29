@@ -1,5 +1,5 @@
 // 부산항 7번 다음 여정. 같은 조건을 울산 황방산 오토야영장 규정으로 다시 판정한다.
-import { refreshFlag } from './provenance.mjs'
+import { recordSource, refreshFlag } from './provenance.mjs'
 import { evaluate } from './rules.mjs'
 import { button, create, esc, ico, link, modelName, shortWeek, source, stateName } from './view.mjs'
 
@@ -30,7 +30,7 @@ function rivalOf(data, usable, profile) {
   const rules = camp?.links?.[0]?.[1]
   if (!rules || evaluate(camp.key, profile, null).state !== 'block') return null
   const count = usable.filter((r) => r.places.some((p) => p.id === camp.id && p.rank > 0)).length
-  return count ? { count, rules } : null
+  return count ? { id: camp.id, count, rules } : null
 }
 
 // 시설은 ID와 질문으로만 찾는다. 이름이 같은 다른 시설이나 첫 시설로 대신하지 않는다.
@@ -60,6 +60,7 @@ export function nearby(data, profile) {
   const n = sites.includes(111) ? 111 : (sites[0] ?? null)
   return {
     camp,
+    rows,
     total: rows.length,
     count: seen.length,
     silent: rows.length - usable.length,
@@ -73,10 +74,10 @@ export function nearby(data, profile) {
   }
 }
 
-const needsVehicle = ({ gear, vehicle, length }) =>
+export const needsVehicle = ({ gear, vehicle, length }) =>
   gear === 'camper' && vehicle !== 'caravan' && (!vehicles[vehicle] || !length)
 
-function pendingLabel(profile) {
+export function pendingLabel(profile) {
   if (needsVehicle(profile)) return '차종·전장 확인 필요'
   if (profile.gear === 'camper' && profile.vehicle === 'caravan') return '개인 카라반은 문의 필요'
   if (profile.weights.length > 1) return '여러 마리 동반은 문의 필요'
@@ -92,7 +93,7 @@ function carried({ weights, gear, vehicle, length }) {
   return parts.join(' · ')
 }
 
-function record({ total, count, silent, missing, best, rival }, data) {
+function record({ camp, rows, total, count, silent, missing, best, rival }, data) {
   const weeks = `최근 ${data.weeks.length}주`
   const flag = refreshFlag(data)
   const title = !total
@@ -112,8 +113,11 @@ function record({ total, count, silent, missing, best, rival }, data) {
   const compared = rival
     ? `<p class="near-rival">대왕암은 ${rival.count}건에 등장해도 반려견 입실 금지예요. ${link('대왕암 운영사 수칙', rival.rules)}</p>`
     : ''
+  // 이름만 같은 시설이 비교 대상으로 읽히지 않도록 확인한 ID의 기록만 낸다.
+  const only = rival ? [camp.id, rival.id] : [camp.id]
   return `<b>${title}</b>${lines.map((line) => `<p>${line}</p>`).join('')}${status}${compared}
-      <p class="near-source">${link('질문 출처 GenRank.com', source(slug))}</p>`
+      <p class="near-source">${link('질문 출처 GenRank.com', source(slug))}</p>
+      ${recordSource('울산', rows, { focus: best?.row, only })}`
 }
 
 function zones(profile, sites) {
@@ -170,11 +174,12 @@ export function nearCard(data, profile) {
   </details>`
 }
 
-// from: 울산으로 떠나기 전에 보던 부산 답변. 조건은 담지 않고 지금 조건으로 다시 판정한다.
+// from: 떠나기 전에 보던 부산 답변과 자리. 조건은 담지 않고 지금 조건으로 다시 판정한다.
 export function nearBack(from, profile) {
-  const { state } = evaluate('01', profile, 7)
+  const pitch = from.pitch ?? 7
+  const { state } = evaluate('01', profile, pitch)
   return `<section class="near-back" aria-label="보던 부산 답변">
-    ${button('near-return', `${ico('reset')} 부산항 7번으로 돌아가기`, 'near-return')}
+    ${button('near-return', `${ico('reset')} 부산항 ${pitch}번으로 돌아가기`, 'near-return')}
     <small>부산 ${shortWeek(from.week)} 주 ${esc(modelName(from.model))} 답변 · 지금 조건으로 ${stateName[state]}</small>
   </section>`
 }

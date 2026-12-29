@@ -26,18 +26,20 @@ const app = createServer(async (req, res) => {
     return
   }
   path = path.replace(/\/$/, '/index.html')
-  const cover = /^\/covers\/[a-z0-9-]+\.png$/.test(path)
-  if (!cover && !/^\/(?:camping\/|camp\/\d{2}\/|q\/[a-z0-9-]+\/)?index\.html$/.test(path)) {
+  const type = /^\/covers\/[a-z0-9-]+\.png$/.test(path)
+    ? 'image/png'
+    : { '/robots.txt': 'text/plain; charset=utf-8', '/sitemap.xml': 'application/xml; charset=utf-8' }[path]
+  if (!type &&!/^\/(?:camping\/|camp\/\d{2}\/|q\/[a-z0-9-]+\/)?index\.html$/.test(path)) {
     res.writeHead(404).end()
     return
   }
   try {
-    const html = await load(path)
+    const body = await load(path)
     res.writeHead(200, {
-      'Content-Type': cover ? 'image/png' : 'text/html; charset=utf-8',
+      'Content-Type': type ?? 'text/html; charset=utf-8',
       'Cache-Control': 'no-store',
     })
-    res.end(html)
+    res.end(body)
   } catch {
     res.writeHead(404).end('Run npm run build first')
   }

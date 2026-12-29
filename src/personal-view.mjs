@@ -1,7 +1,7 @@
 import { othersCard } from './arrival.mjs'
 import { busan } from './evidence.mjs'
 import { personal } from './personal.mjs'
-import { provenance, sourceNote } from './provenance.mjs'
+import { provenance, recordSource, sourceNote } from './provenance.mjs'
 import { dogName, namesOf } from './remember.mjs'
 import { button, esc, gpt, ico, link, modelName, portEdge, shortWeek, source, stateName } from './view.mjs'
 import { weeklyCard } from './weekly.mjs'
@@ -176,6 +176,7 @@ export function personalBody(data, profile, { index, example, weekly, from }) {
       <p class="score-total"><small>끝까지 읽으면</small> <b>${total}</b>건</p>
     </div>
     <p class="score-unique">답변 ${answered}건 중 후보가 있는 답변 수 · 서로 다른 후보 <b>${unique}</b>곳${silent ? ` · 무응답 ${silent}건` : ''} · ${link('질문 원문', source(busan))}</p>
+    ${recordSource('부산', rows.map(({ row }) => row))}
     ${total ? '' : `<p class="personal-none">확정된 후보가 없어요. ${advice[unresolved(rows.flatMap((r) => r.items))]} 입력이 실제와 다르면 조건을 고쳐 주세요.</p>`}
     <div class="personal-examples" role="group" aria-label="텐트와 한 마리 체중 예시"><span>텐트와 반려견 한 마리 · 100g 차이</span>${examples}</div>
     <p class="hint personal-rule">삼락 10kg 미만 · 화명 8kg 이하${example ? ` — ${exampleWhy[example]}` : ''}</p>

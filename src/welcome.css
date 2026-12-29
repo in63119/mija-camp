@@ -1134,3 +1134,79 @@ main:has(.port) {
     font-size: 12px;
   }
 }
+
+/* 부산항에 갈 수 있는 자리가 없을 때의 부산과 울산 대안 */
+.verdict:has(.route-actions) {
+  flex-wrap: wrap;
+}
+.route-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.port .verdict:not(.comparison) .route-actions button {
+  margin: 0;
+  min-height: 44px;
+}
+.routes {
+  grid-column: 1/-1;
+  min-width: 0;
+  padding: 20px 24px;
+  background: #fff9e8;
+  border-top: 1px solid var(--line);
+}
+.routes h2 {
+  font-size: 21px;
+  scroll-margin-top: 12px;
+}
+.routes ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 10px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+.routes li {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fffef8;
+  overflow-wrap: anywhere;
+}
+.routes h3 {
+  font-size: 17px;
+}
+.routes p {
+  font-size: 14px;
+}
+.routes .route-fit {
+  color: var(--pine);
+  font-size: 16px;
+}
+.routes li button {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 12px;
+}
+.routes .route-go {
+  margin-top: auto;
+  padding: 8px 12px;
+  background: var(--forest);
+  color: #fffef7;
+  font-weight: 750;
+}
+.routes .route-go:hover {
+  background: #103e31;
+  color: #ffe598;
+}
+#route-result:focus-visible,
+#route-title:focus-visible {
+  outline: 3px solid #cf622f;
+  outline-offset: 2px;
+}

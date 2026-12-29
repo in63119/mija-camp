@@ -1,11 +1,12 @@
 import { alternatives, digest, newsCard } from './arrival.mjs'
-import { exampleWeights, soldoutBody, soldoutCard } from './availability.mjs'
+import { exampleWeights, routeCard, routeTarget, soldoutBody, soldoutCard } from './availability.mjs'
+import { catalogSection, frame, leads, openView } from './catalog.mjs'
 import { busan, summarize, comparisonPair } from './evidence.mjs'
 import { compareProofs, compareReadout, notebook } from './notebook.mjs'
 import { layout, mountCard, gearName } from './postcard.mjs'
 import { landscape } from './landscape.mjs'
 import { startLive } from './live-client.mjs'
-import { relocate } from './live-feed.mjs'
+import { relocate, relocateBack } from './live-feed.mjs'
 import { nearBack, nearby, nearCard } from './near.mjs'
 import { evaluate } from './rules.mjs'
 import { personal } from './personal.mjs'
@@ -38,7 +39,8 @@ import {
 } from './view.mjs'
 const $ = (id) => document.getElementById(id)
 const data = JSON.parse($('payload').textContent)
-const initialView = () => create(data, data.route || {})
+const pageTitle = document.title
+const initialView = () => openView(data)
 let onlyCandidates = false
 let live = null // 공개 자료 조회. 파일 끝에서 시작한다.
 let view = initialView(),
@@ -50,8 +52,8 @@ let view = initialView(),
   copyPending,
   mine = null, // 개인 모달의 임시 상태 { index, example, pinned, before, weekly, from }
   resume = false, // 조건 편집을 마치면 개인 모달로 돌아간다
-  fromNear = false, // 조건 편집을 마치면 울산 카드의 결과로 돌아간다
-  away = null, // 울산이나 다른 후보로 떠나기 전에 보던 부산 답변의 경로
+  fromNear = false, // 조건 편집을 마치면 돌아갈 울산 결과의 요소 ID
+  away = null, // 울산이나 다른 후보로 떠나기 전에 보던 부산 답변의 경로와 자리 번호
   soldout = null, // 만석 가정의 임시 상태 { scope, kg, key }. 프로필과 저장값에는 쓰지 않는다.
   memory = { state: 'empty', raw: null, profile: null }, // 이 탭이 마지막으로 확인한 저장값
   consent = false, // 이 탭이 저장값을 따르고 고쳐도 되는지
@@ -108,7 +110,9 @@ function news() {
   if (!arrived || soldout?.key !== soldoutKey()) soldout = null
   if (away && view.focus?.key !== '01') return [nearBack(away, profile)]
   const restored = document.documentElement.hasAttribute('data-restored')
-  if (view.slug !== busan || (!arrived && !restored)) return []
+  // 7번에는 만석 비교와 울산 카드가 이미 있다. 다른 자리에서는 갈 곳이 없을 때만 대안을 낸다.
+  const routes = !arrived && view.focus?.key === '01' ? routeCard(data, profile) : ''
+  if (view.slug !== busan || (!arrived && !restored)) return [routes]
   const measured = digest(data, profile)
   const { answered, total, camps, weekly, flag } = measured
   const near = arrived ? nearCard(data, profile) : ''
@@ -116,7 +120,7 @@ function news() {
   // 부산 안에서 남는 후보를 먼저, 다른 지역을 그다음에 보여 준다.
   const after = arrived ? soldoutCard(data, profile, soldout) + near : ''
   if (!arrived || flag || !weekly.compared || weekly.excluded || !answered)
-    return [card, '', Boolean(near), after]
+    return [routes + card, '', Boolean(near), after]
   // 짧은 화면에서는 비교표를 열기 전에도 답변 수와 실제 장소 수가 구별돼야 한다.
   const brief = `${data.weeks.length}주 후보 ${total}/${answered}건 · ${camps.size}곳<br>주 ${weekly.before.count}건 → ${weekly.after.count}건 보기`
   return [card, brief, Boolean(near), after]
@@ -176,6 +180,21 @@ function openNear() {
   $('near-title').focus({ preventScroll: true })
   card.scrollIntoView({ block: 'start' })
 }
+// 7번에는 대안 카드가 없으므로 울산 카드나 만석 비교를 연다.
+function openRoutes() {
+  const title = $('route-title')
+  if (!title) return document.querySelector('.near') ? openNear() : openSoldout()
+  title.focus({ preventScroll: true })
+  title.scrollIntoView({ block: 'start' })
+}
+// 떠나기 전의 답변과 자리. 돌아오면 같은 번호를 연다.
+const origin = () => ({
+  slug: view.slug,
+  week: view.week,
+  model: view.model,
+  id: view.focus.id,
+  pitch,
+})
 // quiet: 사용자가 누르지 않은 갱신이라 초점과 스크롤을 건드리지 않는다.
 function redraw({ focus = false, step = false, arrive = false, quiet = false } = {}) {
   const active = document.activeElement
@@ -184,13 +203,17 @@ function redraw({ focus = false, step = false, arrive = false, quiet = false } =
     id = active?.id
   const nearOpen = document.querySelector('.near')?.open
   $('mast').innerHTML = nav(profile, data.camps.length)
-  document.querySelector('main').innerHTML = workspace(data, view, profile, pitch, true, ...news())
+  document.querySelector('main').innerHTML = frame(
+    data,
+    view,
+    workspace(data, view, profile, pitch, true, ...news()),
+  )
   live?.place()
   if (nearOpen) document.querySelector('.near')?.setAttribute('open', '')
   motion()
   revealPlace()
   filterPitches()
-  document.title = (view.focus?.name || '캠핑장 찾기') + ' · 미자는 7번까지'
+  document.title = leads(data) ? pageTitle : (view.focus?.name || '캠핑장 찾기') + ' · 미자는 7번까지'
   const nextFocus = action
     ? Array.from(document.querySelectorAll('main button,header button')).find(
         (el) => el.dataset.do === action && el.className === active.className,
@@ -238,11 +261,35 @@ function redraw({ focus = false, step = false, arrive = false, quiet = false } =
 function change(args, focus = true, number = null, from = null) {
   away = from
   onlyCandidates = false
-  view = create(data, args)
+  view = args === data.route ? initialView() : create(data, args)
   pitch = number ?? firstPitch(view.focus)
   redraw({ focus })
 }
 const onHomePage = () => JSON.stringify(data.route) === JSON.stringify(data.home)
+// 목차·질문·시설 안내를 지금 자료로 맞춘다. 시설이 답변에서 사라지거나 돌아오면 위치도 옮긴다.
+function drawCatalog() {
+  const old = $('catalog')
+  if (!old) return
+  const main = document.querySelector('main')
+  const fresh = document.createElement('template')
+  fresh.innerHTML = catalogSection(data)
+  const next = fresh.content.firstElementChild
+  const above = leads(data)
+  const moved = above !== Boolean(old.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING)
+  if (!moved && old.outerHTML === next.outerHTML) return
+  const active = document.activeElement
+  const href = old.contains(active) && active.getAttribute('href')
+  if (!moved) old.replaceWith(next)
+  else {
+    old.remove()
+    if (above) note.before(next)
+    else main.after(next)
+  }
+  if (href)
+    Array.from(next.querySelectorAll('a'))
+      .find((el) => el.getAttribute('href') === href)
+      ?.focus({ preventScroll: true })
+}
 // 새 측정 자료로 바꾼다. 조건과 저장값은 그대로 두고, 보던 장소와 자리는 찾을 수 있으면 지킨다.
 function replaceData({ weeks, answers, captured }, auto) {
   const home = onHomePage()
@@ -250,21 +297,27 @@ function replaceData({ weeks, answers, captured }, auto) {
   Object.assign(data, { weeks, answers, captured })
   const move = (route) => relocate(data, latest, route)
   data.home = homeRoute(data)
-  if (home) data.route = data.home
-  else if (data.route.id) data.route = move(data.route) ?? { slug: data.route.slug }
+  // 시설 주소는 답변에서 사라져도 그 시설의 ID를 지킨다.
+  const camp = data.catalog?.type === 'camp'
+  const { slug: pageSlug, id: pageId } = data.route
+  if (home && (!camp || data.home.id === pageId)) data.route = data.home
+  else if (pageId) data.route = move(data.route) ?? { slug: pageSlug, ...(camp && { id: pageId }) }
+  drawCatalog()
   if (auto) {
+    away = null
     view = initialView()
     pitch = firstPitch(view.focus)
     return redraw({ quiet: true })
   }
   const { slug, week, model, focus } = view
-  const kept = move({ slug, week, model, id: focus?.id })
-  view = create(data, kept ?? { slug, week, model })
+  const own = camp && slug === pageSlug && (!focus || focus.id === pageId)
+  const kept = own && !focus ? null : move({ slug, week, model, id: focus?.id })
+  view = own && !kept ? initialView() : create(data, kept ?? { slug, week, model })
   if (!kept) {
     pitch = firstPitch(view.focus)
     onlyCandidates = false
   }
-  away = away && move(away)
+  away = relocateBack(data, latest, away)
   redraw({ focus: true })
 }
 // 같은 틀로 만든 두 조각에서 달라진 문구만 옮긴다. 버튼, 링크, 접는 항목은 원래 요소를 그대로 둔다.
@@ -284,6 +337,7 @@ function patchText(el, next) {
 }
 // 화면을 다시 그리지 않고 자료의 시각과 경고 문구만 고친다. 열린 창, 초점, 입력, 만석 가정은 그대로다.
 function syncStatus(cards) {
+  drawCatalog()
   const box = dialog.open ? dialog : document.scrollingElement
   const anchor = document.elementFromPoint(innerWidth / 2, innerHeight / 2)
   const top = anchor?.getBoundingClientRect().top
@@ -355,8 +409,8 @@ function tell(key) {
     ? `<p>${notices[key]}</p>${button('memory-close', ico('block'), 'iconbtn', '안내 닫기')}`
     : ''
   // 울산 카드에 남은 저장 안내가 상단 안내와 어긋나지 않게 한다.
-  const outcome = $('near-outcome')
-  if (outcome?.textContent) outcome.textContent = notices[key] ?? ''
+  for (const outcome of [$('near-outcome'), $('route-outcome')])
+    if (outcome?.textContent) outcome.textContent = notices[key] ?? ''
 }
 // 저장값으로 시작한 방문인지 html[data-restored]로 남긴다.
 function markRestored(on) {
@@ -547,13 +601,13 @@ document.addEventListener(
     }
     const edges = dialog.open && tapEdges[overlay]
     const boundary =
-      e.target.closest('[data-do="live-apply"],[data-do="live-show"],[data-do="history"],[data-do="notes"],[data-do="personal"],[data-do="news"],[data-do^="near-"],[data-do^="soldout-"],#soldout-title,#near-title,.near-jump,.to-seven') ||
+      e.target.closest('[data-do="live-apply"],[data-do="live-show"],[data-do="history"],[data-do="notes"],[data-do="personal"],[data-do="news"],[data-do^="near-"],[data-do^="route-"],[data-do^="soldout-"],#soldout-title,#near-title,.near-jump,.soldout-jump,.opening-ticket,.to-seven') ||
       (edges && (e.target === dialog || e.target.closest(edges)))
     // 버튼을 누른 자리에 예약 링크가 나타나거나, 새 탭 링크를 두 번 누를 수 있다.
     // 이때는 같은 자리의 링크만 막는다.
     const linksOnly = !boundary && (e.target === dialog || e.target.closest('button,a[target="_blank"]'))
     if (boundary || linksOnly) {
-      const go = e.target.closest('.go-place,.other-go,.soldout-go,.near-go,.near-return,.near-jump,.live-top')
+      const go = e.target.closest('.go-place,.other-go,.soldout-go,.near-go,.route-go,.near-return,.near-jump,.live-top')
       notebookTap = tapOf(e, Boolean(linksOnly), Boolean(go))
     }
   },
@@ -684,16 +738,21 @@ panel.addEventListener('submit', (e) => {
   }
   const near = fromNear
   dialog.close()
-  if (near) showNear(outcome)
+  if (near) showNear(outcome, near)
   else redraw({ focus: true })
 })
 // 편집을 시작한 울산 카드를 펼친 채 새 판정에 초점을 둔다. 저장 안내도 그 자리에서 보인다.
-function showNear(outcome) {
+function showNear(outcome, id) {
   redraw()
-  const result = $('near-result')
-  if (!result) return
-  result.closest('details').open = true
-  if (outcome) $('near-outcome').textContent = notices[outcome]
+  const result = $(id)
+  if (!result) {
+    // 바꾼 조건으로 부산항에 갈 수 있으면 대안 카드가 사라진다. 새 판정을 보여 준다.
+    if (id === 'route-result') redraw({ focus: true })
+    return
+  }
+  const card = result.closest('details')
+  if (card) card.open = true
+  if (outcome) $(id.replace('result', 'outcome')).textContent = notices[outcome]
   result.focus({ preventScroll: true })
   result.scrollIntoView({ block: 'center' })
 }
@@ -961,13 +1020,17 @@ document.addEventListener('keydown', (e) => {
     e.key === 'Enter' &&
     e.repeat &&
     e.target.closest(
-      '.skip,.crossing button,.time-trip,.booklet button,[data-do=dismiss],.personal-open,.news-open,.personal button,.personal summary,.personal-return button,.near summary,.near button,.soldout summary,.soldout button,.near-back button,[data-do^="live-"],#settings,a[target="_blank"]',
+      '.skip,.opening-ticket,.crossing button,.time-trip,.booklet button,[data-do=dismiss],.personal-open,.news-open,.personal button,.personal summary,.personal-return button,.near summary,.near button,.routes button,.soldout summary,.soldout button,.near-back button,[data-do^="live-"],#settings,a[target="_blank"]',
     )
   )
     e.preventDefault()
 })
 document.addEventListener('click', (e) => {
   if (e.target.closest('.scene .dubu')) return replay()
+  if (e.target.closest('.soldout-jump')) {
+    e.preventDefault()
+    return openSoldout()
+  }
   if (e.target.closest('.near-jump')) {
     e.preventDefault()
     return openNear()
@@ -1004,7 +1067,7 @@ document.addEventListener('click', (e) => {
       break
     case 'home':
       change(data.home)
-      window.scrollTo(0, 0)
+      if (!leads(data)) window.scrollTo(0, 0) // 안내가 위에 있으면 판정 화면에 머문다
       break
     case 'dismiss':
       dialog.close()
@@ -1038,23 +1101,41 @@ document.addEventListener('click', (e) => {
     case 'news':
       openNews()
       break
+    case 'route-open':
+      openRoutes()
+      break
+    case 'route-others':
+      mine = { index: data.answers.indexOf(view.row), example: null, pinned: false }
+      resume = false
+      showPersonal()
+      spotlight('others')
+      break
+    case 'route-busan': {
+      // 이동 직전에 현재 조건으로 다시 찾는다.
+      const spot = routeTarget(data, profile)
+      if (spot?.camp.id !== val) break
+      const { slug, week, model } = spot.row
+      change({ slug, week, model, id: val }, true, null, origin())
+      break
+    }
     case 'near-edit':
+    case 'route-edit':
       resume = false
       startEdit()
-      fromNear = true
+      fromNear = key === 'near-edit' ? 'near-result' : 'route-result'
       if (profile.vehicle === 'unknown') $('vehicle')?.focus()
       else if (!profile.length) $('length')?.focus()
       break
-    case 'near-go': {
+    case 'near-go':
+    case 'route-ulsan': {
       // 이동 직전에 현재 조건으로 다시 판정한다.
       const move = nearby(data, profile)?.move
       if (!move) break
-      const { slug, week, model, focus } = view
-      change(move.route, true, move.n, { slug, week, model, id: focus.id })
+      change(move.route, true, move.n, origin())
       break
     }
     case 'near-return':
-      if (away) change(away, true, 7)
+      if (away) change(away, true, away.pitch)
       break
     case 'soldout-open':
       openSoldout()
@@ -1082,14 +1163,8 @@ document.addEventListener('click', (e) => {
       // 이동 직전에 현재 조건으로 다시 찾는다.
       const spot = alternatives(personal(data, profile).rows).find(({ camp }) => camp.id === val)
       if (!spot) break
-      const { slug, week, model, focus } = view
       const { row, camp } = spot
-      change({ slug: row.slug, week: row.week, model: row.model, id: camp.id }, true, null, {
-        slug,
-        week,
-        model,
-        id: focus.id,
-      })
+      change({ slug: row.slug, week: row.week, model: row.model, id: camp.id }, true, null, origin())
       break
     }
     case 'weekly-open':

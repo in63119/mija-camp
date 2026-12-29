@@ -1,6 +1,6 @@
 // 본 화면의 짧은 요약과 개인 모달의 대안. view.mjs는 이 파일을 import하지 않는다.
 import { personal } from './personal.mjs'
-import { refreshFlag } from './provenance.mjs'
+import { recordSource, refreshFlag } from './provenance.mjs'
 import { busan, button, esc, ico, link, modelName, shortWeek, source } from './view.mjs'
 import { campLine, compareWeeks, places, sameCamps, shiftOf, weekLabels } from './weekly.mjs'
 
@@ -132,6 +132,7 @@ export function othersCard(data, profile, rows, { example, open = [] }) {
       <p>${esc(verdict.reason)}</p>
       <small>${esc(modelName(row.model))} · ${shortWeek(row.week)} 주 ${place.rank}번째 · 최근 ${data.weeks.length}주 답변 ${count}건에 등장</small>
       <small>${link(camp.name + ' 수칙', camp.links[0][1])} ${esc(camp.checked)} 확인</small>
+      ${recordSource('부산', [row], { url: source(busan) })}
       ${example ? '' : button('other:' + camp.id, '이 장소 보기 ' + ico('arrow'), 'other-go', camp.name + ' 보기')}
     </li>`
   const none = `<p><b>확인된 대안이 없어요.</b> 최근 ${data.weeks.length}주 부산 답변에 나온 곳만 대조했어요.</p>

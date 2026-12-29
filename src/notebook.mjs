@@ -1,5 +1,5 @@
 import { busan, position } from './evidence.mjs'
-import { provenance, sourceNote } from './provenance.mjs'
+import { provenance, recordSource, sourceNote } from './provenance.mjs'
 import { button, esc, ico, link, modelName, shortWeek, source, titleOf } from './view.mjs'
 
 const service = (entry) => esc(modelName(entry.row.model))
@@ -69,7 +69,7 @@ function matrix(data, rows, selected) {
   </table>`
 }
 
-function takeaway({ bus, firstBlocked, next }, weeks) {
+function takeaway({ rows, bus, firstBlocked, next }, weeks) {
   const message = firstBlocked.length
     ? `첫 장소가 동반 금지인 <b>${firstBlocked.length}건 중 ${next.length}건</b>에는 부산항이 뒤에 나왔어요.`
     : '첫 장소가 일반 반려견 동반 금지로 확인된 답변은 없어요.'
@@ -77,6 +77,7 @@ function takeaway({ bus, firstBlocked, next }, weeks) {
     <small>${ico('paw')} GenRank.com · ${weeks.length}주간 부산 답변 ${bus.length}건</small>
     <h3>${message}</h3>
     <p>반려견 조건 없이 물은 결과예요. 첫 장소의 일반 반려견 금지 여부는 현재 수칙으로 확인했어요. AI 오답률을 뜻하지 않아요.</p>
+    ${recordSource('부산', rows.map(({ row }) => row))}
   </div>`
 }
 

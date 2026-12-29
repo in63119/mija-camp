@@ -31,6 +31,67 @@ export function citationsOf({ citations }) {
 export const sourceNote =
   '<p class="source-note">GenRank 링크에서 이 질문의 최신 답변을 볼 수 있어요.</p>'
 
+const dotted = (week) => esc(week.replaceAll('-', '.'))
+
+// 수집 당시 추출한 순번과 이름을 그대로 적는다. 빈 순번을 다시 매기지 않는다.
+// only: 비교 대상 시설 ID 목록. 없으면 추출한 장소를 모두 적는다.
+function capturedPlaces({ status, places }, only = null) {
+  if (status !== 'ok') return '답변 없음'
+  if (!Array.isArray(places) || !places.length) return '추출 장소 없음'
+  const shown = only ? places.filter(({ id, rank }) => only.includes(id) && rank > 0) : places
+  if (!shown.length) return '비교 대상 미등장'
+  return [...shown]
+    .sort((a, b) => a.rank - b.rank)
+    .map(({ rank, name }) => `<span>${esc(rank)}번째 ${esc(name)}</span>`)
+    .join(' ')
+}
+
+// 실제로 측정한 주만 센다. 해가 바뀌어도 구분되도록 연도를 항상 적는다.
+export function periodOf(rows) {
+  const weeks = [...new Set(rows.map(({ week }) => week))].sort()
+  if (!weeks.length) return '측정 기록 없음'
+  return weeks.length === 1
+    ? `${dotted(weeks[0])} 주`
+    : `${dotted(weeks[0])}~${dotted(weeks.at(-1))} · ${weeks.length}주`
+}
+
+function capturedRow(row, full, focused, only) {
+  const cites = citationsOf(row)
+  const links = cites.map(
+    ({ href, host }, i) =>
+      `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${i + 1}. ${esc(host)} <span aria-hidden="true">↗</span><span class="sr"> AI 인용 · ${dotted(row.week)} 주 · 새 탭</span></a>`,
+  )
+  return `<div class="record-row">
+      <p><b>${focused ? '표시한 답변 · ' : ''}${dotted(row.week)} 주 · ${esc(row.model)}</b></p>
+      <p>측정 ${kst(row.at) ?? '시각 기록 없음'} · 방법론 ${esc(row.method || '기록 없음')}</p>
+      <p class="captured">${capturedPlaces(row, only)}</p>
+      <p>AI 인용 링크 ${cites.length}개</p>${full && links.length ? `<div class="record-links">${links.join('')}</div>` : ''}
+    </div>`
+}
+
+// 수치 옆에 두는 지역·기간·최신 질문 링크와 저장된 요약 기록.
+// url: 가까이에 같은 질문 링크가 있으면 생략한다. focus: 화면에 표시한 답변이며 인용 링크까지 보여 준다.
+// only: 비교 대상 시설 ID만 보여 줄 때 넘긴다.
+// 답변·장소 목록의 li 스타일과 섞이지 않도록 목록 태그를 쓰지 않는다.
+export function recordSource(region, rows, { url = '', focus = null, only = null } = {}) {
+  const answered = rows.filter(({ status }) => status === 'ok').length
+  const ordered = [...rows].sort(
+    (a, b) => (b === focus) - (a === focus) || b.week.localeCompare(a.week),
+  )
+  const context = `${esc(region)} ${periodOf(rows)}`
+  return `<div class="record-source">
+    <p><b>${esc(region)}</b> ${periodOf(rows)}${rows.length ? ` · 측정 ${rows.length}건 중 답변 ${answered}건` : ''}</p>
+    ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(region)} 최신 질문 · GenRank.com <span aria-hidden="true">↗</span></a>` : ''}
+    ${
+      rows.length
+        ? `<details><summary>수집 당시 기록<span class="sr"> ${context}</span></summary>
+      <p>저장해 둔 요약 기록이에요. GenRank 링크에서는 최신 질문이 열려요.${only ? ' 장소는 비교 대상 시설만 당시 순번으로 적었어요.' : ''}</p>
+      ${ordered.map((row) => capturedRow(row, rows.length === 1 || row === focus, rows.length > 1 && row === focus, only)).join('')}</details>`
+        : ''
+    }
+  </div>`
+}
+
 // 선택한 답변 하나의 측정 정보와 AI가 인용한 사이트.
 export function provenance(row, label = '') {
   const cites = citationsOf(row)
@@ -41,7 +102,8 @@ export function provenance(row, label = '') {
   )
   return `<div class="provenance">
     <p class="provenance-meta">${label ? `<b>${esc(label)}</b> ` : ''}<span>측정 ${kst(row.at) ?? '시각 기록 없음'}</span> <span>모델 ${esc(row.model)}</span> <span>방법론 ${esc(row.method || '기록 없음')}</span></p>
-    <details><summary>AI 인용 근거 <b>${cites.length}개</b><span class="sr"> ${context}</span></summary>
+    <details><summary>AI 인용 근거 <b>${cites.length}개</b><span class="sr"> ${context}</span> <span>· 당시 장소 순서</span></summary>
+      <p class="captured"><b>수집 당시 장소 순서${row.week ? ` · ${dotted(row.week)} 주` : ''}</b> ${capturedPlaces(row)}</p>
       ${
         cites.length
           ? `<p>이 답변에서 AI가 인용한 사이트예요. 직접 대조한 공식 수칙과는 별개예요.</p><ol>${list.join('')}</ol>`

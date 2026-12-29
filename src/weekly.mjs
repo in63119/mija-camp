@@ -1,4 +1,4 @@
-import { refreshFlag, refreshStatus } from './provenance.mjs'
+import { recordSource, refreshFlag, refreshStatus } from './provenance.mjs'
 import { busan, button, esc, ico, link, modelName, shortWeek, source, stateName } from './view.mjs'
 
 const weekBefore = (week) => new Date(Date.parse(week) - 7 * 864e5).toISOString().slice(0, 10)
@@ -179,6 +179,7 @@ export function weeklyCard(data, rows, open = []) {
     <div class="weekly-body">
       ${first}
       <p>같은 서비스끼리 ${compared}쌍을 비교했어요.${excluded ? ` 비교할 수 없는 ${excluded}쌍은 증감에서 뺐어요.` : ''} ${link('질문 원문 GenRank.com', source(busan))}</p>
+      ${recordSource('부산', pairs.flatMap((pair) => [pair.before, pair.after]).filter(Boolean).map(({ row }) => row))}
       ${refreshStatus(data)}
       ${compared ? `<p><b>${labels[0]} 후보</b> ${names(before)}<br><b>${labels[1]} 후보</b> ${names(after)}</p>` : ''}
       ${methodSummary(pairs)}

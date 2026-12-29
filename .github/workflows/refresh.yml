@@ -1,8 +1,16 @@
 name: Check GenRank and publish public data
 on:
   workflow_dispatch:
+    inputs:
+      slot:
+        description: 'UTC slot for overdue checks only. Leave blank for one manual verification.'
+        type: string
+        required: false
+        default: ''
   schedule:
     - cron: '17 */6 * * *'
+    # Recheck 90 minutes later. An already checked slot makes no GenRank request.
+    - cron: '47 1,7,13,19 * * *'
 
 permissions: {}
 concurrency:
@@ -42,14 +50,30 @@ jobs:
             if [[ "$code" != 2 ]]; then exit "$code"; fi
           fi
 
+      - name: Check the current six-hour window
+        id: window
+        env:
+          PREVIOUS: ${{ steps.previous.outputs.file }}
+          SLOT: ${{ inputs.slot }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && -z "$SLOT" ]]; then
+            due=true
+          else
+            due=$(node src/window.mjs "$PREVIOUS" "$SLOT")
+          fi
+          echo "due=$due" >> "$GITHUB_OUTPUT"
+          echo "Collection due: $due"
+
       - name: Check both scopes and validate all four weeks
         id: collect
+        if: steps.window.outputs.due == 'true'
         env:
           PREVIOUS: ${{ steps.previous.outputs.file }}
           GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
         run: node src/publish-live.mjs "$RUNNER_TEMP/latest.json" "$PREVIOUS"
 
       - name: Publish only the public snapshot and check status
+        if: steps.window.outputs.due == 'true' && steps.collect.outcome == 'success'
         env:
           PARENT: ${{ steps.previous.outputs.parent }}
           GIT_AUTHOR_NAME: github-actions[bot]

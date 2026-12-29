@@ -153,3 +153,9 @@ export function relocate({ weeks, answers }, oldLatest, { slug, week, model, id 
     rows.find((r) => r.week === target && r.model === model) ?? rows.find((r) => r.model === model) ?? rows[0]
   return row ? { slug, week: row.week, model: row.model, id } : null
 }
+
+/** 복귀할 답변을 새 자료에서 찾고 자리 번호를 지킨다. 떠나온 시설이 사라졌으면 null이다. */
+export function relocateBack(data, oldLatest, back) {
+  const moved = back && relocate(data, oldLatest, back)
+  return moved ? { ...moved, pitch: back.pitch } : null
+}

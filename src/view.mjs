@@ -3,6 +3,7 @@ import { art, dog } from './scenery.mjs'
 import { evaluate } from './rules.mjs'
 import { provenance, refreshStatus, sourceNote } from './provenance.mjs'
 import { dogName, named, namesOf } from './remember.mjs'
+import { opening } from './opening.mjs'
 export {
   ico,
   esc,
@@ -226,7 +227,9 @@ function canCompare(c, profile, pitch, ev) {
 }
 
 // near: 아래에 울산 카드가 있을 때만 바로가기를 낸다. 키보드는 카드 제목을 그대로 쓴다.
-function comparison(pitch, detail, interactive, who, near) {
+// soldout: 만석 비교가 아래에 있을 때만 7번의 아이콘 묶음 자리에 여는 버튼을 낸다.
+// #result의 button은 8번 보기 하나이고 다음 Tab도 그 버튼이어야 해서, near-jump처럼 탭 순서에서 뺀 a로 둔다.
+function comparison(pitch, detail, interactive, who, near, soldout) {
   const together = pitch === 7
   const dogLabel = who === '미자' ? who : `<b class="who">${esc(who)}</b>`
   const state = together ? 'pass' : 'block'
@@ -246,10 +249,14 @@ function comparison(pitch, detail, interactive, who, near) {
         '',
         interactive ? '' : 'disabled',
       )
+  const corner =
+    together && soldout
+      ? '<a class="soldout-jump" href="#soldout-title" tabindex="-1" aria-controls="soldout">부산항이 만석이라면?</a>'
+      : `<div class="pair" aria-hidden="true"><span>${ico('camper')} 캠핑카 ${ico('pass')}</span><span>${ico('paw')} ${dogLabel} ${ico(state)}</span></div>`
   return `<div id="result" role="region" tabindex="-1" class="verdict comparison ${state}" aria-labelledby="condition story-title" aria-describedby="story-why">
     <div class="line">
       <div class="eyebrow" id="condition">${ico(state)} ${pitch}번 · ${together ? '규정상 후보' : '동반 제한'}</div>
-      <div class="pair" aria-hidden="true"><span>${ico('camper')} 캠핑카 ${ico('pass')}</span><span>${ico('paw')} ${dogLabel} ${ico(state)}</span></div>
+      ${corner}
     </div>
     <h2 id="story-title">${esc(detail[0]).replace(pitch + '번', `<em>${pitch}번</em>`)}</h2>
     <p id="story-why">${esc(detail[1])}</p>
@@ -331,7 +338,7 @@ function workspace(
   const who = dogName(profile)
   const { gear, detail, compare } = presentation(c, profile, pitch, ev)
   let cta = ''
-  if (compare) cta = comparison(pitch, detail, interactive, who, near)
+  if (compare) cta = comparison(pitch, detail, interactive, who, near, Boolean(after))
   else if (state !== 'pass' && rec)
     cta = button('pitch:' + rec.n, rec.n + '번 확인하기 ' + ico('arrow'), 'primary')
   else if (
@@ -341,6 +348,9 @@ function workspace(
     evaluate('01', { ...profile, gear: 'tent' }, pitch).state === 'pass'
   )
     cta = button('gear:tent', '텐트로 바꾸기 ' + ico('arrow'), 'primary')
+  else if (c.key === '01' && !ev.sites.some((s) => s.state === 'pass'))
+    // 부산항 어디에도 갈 수 없으면 공유보다 대안을 먼저 권한다.
+    cta = `<div class="route-actions">${button('route-open', '부산·울산 대안 보기 ' + ico('down'), 'primary')}${button('share', ico('copy') + (state === 'block' ? '제한 사유 공유' : '문의 문구 보기'), 'light')}</div>`
   else if (state !== 'pass' && alt)
     cta = button('place:' + alt.id, esc(alt.name) + ' 보기 ' + ico('arrow'), 'primary')
   else if (c.key && state === 'pass') {
@@ -367,14 +377,14 @@ function workspace(
   const landing = port ? pitch === 8 : isFallbackHome(data, view)
   const lead =
     landing
-      ?`<span class="purpose">우리 개와 함께 갈 캠핑 자리를 찾아요</span> <span class="purpose-source">${context}</span>`
+      ?`<span class="purpose">우리 개와 함께 갈 캠핑 자리를 찾아요</span> <span class="purpose-source">${context}<a class="purpose-link" href="${esc(source(slug))}" target="_blank" rel="noopener noreferrer" aria-label="GenRank.com 최신 원문, 새 창"></a></span>`
       : context
   const scene = `<section class="stage${port ? ' port' : ''}">
  <div class="stagehead"><div><div class="eyebrow">${ico('pin')} ${lead}</div><h1>${esc(c.name)}</h1></div>
  ${c.key ? button('share', ico('share') + ' 카드 공유', 'card-open') : ''}</div>
  <div class="scene" data-locale="${c.key || '00'}">
  ${named(art(gear, selected?.n, state, c.key), who, esc)}
- <div class="control">${button('replay', ico('reset'), '', named('미자 움직임 다시 보기', who))}${button('motion', ico('pause'), '', '움직임 끄기')}</div>${landing ? '<span class="scene-source" aria-hidden="true">출처 GenRank.com</span>' : ''}
+ <div class="control">${button('replay', ico('reset'), '', named('미자 움직임 다시 보기', who))}${button('motion', ico('pause'), '', '움직임 끄기')}</div>${landing ? `<a class="scene-source" href="${esc(source(slug))}" target="_blank" rel="noopener noreferrer">출처 GenRank.com</a>` : ''}
  </div>
  ${
    compare
@@ -389,7 +399,7 @@ function workspace(
   if (!compare)
     return right(scene + news + after + entry + '</section>') + left + `<div class="stage details">${more}</div>`
   if (pitch === 8)
-    return right(scene + news + '</section>') + left + `<div class="stage details">${entry}${more}</div>`
+    return right(scene + opening(data, profile) + news + '</section>') + left + `<div class="stage details">${entry}${more}</div>`
   const booking = `<div class="booking"><span>NOL에서 오토 A7을 찾으세요.</span>${link('NOL에서 날짜 확인', c.links[2][1])}</div>`
   const pair = comparisonPair(story, data.weeks, view.row)
   const discovery = pair ? reveal(pair, c, booking + opener, who, news + after) : booking + news + after + entry

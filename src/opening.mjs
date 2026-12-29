@@ -1,0 +1,43 @@
+// 첫 화면의 답변 읽기 티켓. view.mjs가 이 파일을 부르므로 여기서는 view.mjs를 import하지 않는다.
+import { personal } from './personal.mjs'
+
+const paw =
+  '<svg class="opening-paw" viewBox="0 0 13 12" aria-hidden="true" focusable="false"><path d="M1 3h2v3H1zM4 1h2v3H4zM7 1h2v3H7zM10 3h2v3h-2zM4 6h5v1h1v1h1v3H2V8h1V7h1z"/></svg>'
+const arrow =
+  '<svg viewBox="0 0 12 11" aria-hidden="true" focusable="false"><path d="M1 4h6V2H6V0h2v1h1v1h1v1h1v1h1v3h-1v1h-1v1H9v1H8v1H6V9h1V7H1z"/></svg>'
+
+// 후보가 없는 것과 읽을 답변이 없는 것을 구분해 적는다.
+function message({ first, total, answered }, readable) {
+  if (!answered) return ['아직 읽을 답변이 없어요', '답변이 없으면 후보가 있는지도 알 수 없어요.']
+  if (!readable) return ['답변에서 추출된 장소가 없어요', '추출된 장소가 없어 후보를 세지 않았어요.']
+  if (!total) return ['아직 확인된 후보가 없어요', '0건이 갈 곳이 없다는 뜻은 아니에요.']
+  if (total > first) return [`첫 장소만 보면 <em>${total - first}건</em>을 놓쳐요`, '']
+  return ['후보가 나온 답변은 첫 장소부터 후보예요', '']
+}
+
+export function opening(data, profile) {
+  const result = personal(data, profile)
+  const { rows, first, total, unique, answered } = result
+  const missing = rows.filter(({ state }) => state === 'unextracted').length
+  const readable = answered - missing
+  const [headline, reason] = message(result, readable)
+  const count =
+    answered === rows.length ? `답변 ${answered}건` : `측정 ${rows.length}건 중 답변 ${answered}건`
+  const note = [reason, readable && missing ? `장소가 추출되지 않은 답변 ${missing}건이 있어요.` : '']
+    .filter(Boolean)
+    .join(' ')
+  // weeks는 최신 주가 먼저다.
+  const period = [data.weeks.at(-1), data.weeks[0]].map((week) => week.replaceAll('-', '.')).join('~')
+  const step = (kind, label, n, unit) =>
+    `<span class="opening-step is-${kind}"><span class="opening-label">${label}</span> <span class="opening-count">${
+      readable ? `<b>${n}</b><span class="opening-unit">${unit}</span>` : '<b>–</b>'
+    }</span></span>`
+  return `<div class="opening"><button type="button" class="opening-ticket" data-do="personal" aria-haspopup="dialog">
+    <span class="opening-head"><span class="opening-source">${paw}<span>최근 ${data.weeks.length}주 부산 ${count} · 규정상 후보</span></span>
+      <span class="opening-period">측정 주 ${period}</span>
+      <strong class="opening-title">${headline}</strong></span>
+    <span class="opening-steps">${step('first', '첫 장소만', first, '건')} ${step('all', '끝까지 읽으면', total, '건')} ${step('unique', '겹친 곳 빼면', unique, '곳')}</span>
+    ${note ? `<span class="opening-note">${note}</span>` : ''}
+    <span class="opening-go"><span>답변별로 보기</span>${arrow}</span>
+  </button></div>`
+}
