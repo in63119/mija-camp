@@ -15,7 +15,7 @@ function typography(ctx) {
     while (ctx.measureText(value).width > max && size > 20) font(--size, weight)
     ctx.fillText(value, x, y, max)
   }
-  function paragraph(value, top) {
+  function paragraph(value, top, room) {
     const words = value.split(' ')
     for (let size = 38; size >= 24; size--) {
       font(size, 560)
@@ -26,7 +26,7 @@ function typography(ctx) {
         else lines[lines.length - 1] = next
       }
       const gap = Math.round(size * 1.39)
-      if (lines.length * gap <= 163) {
+      if (lines.length * gap <= room) {
         lines.forEach((l, i) => label(l, 74, top + i * gap, size, '#405447', 560))
         return
       }
@@ -66,8 +66,53 @@ function drawStamp(ctx, label, key, total) {
   ctx.restore()
 }
 
+// 세로 배치. 밤바다 띠가 있으면 여백을 줄여 1041~1193을 비운다.
+// room은 24px 네 줄(132px)보다 커야 설명 수용량이 줄지 않는다.
+const usual = { lift: 0, art: 259, status: 752, title: 908, text: 978, room: 163, rule: 1154, tags: 1125 }
+const compact = { lift: 22, art: 222, status: 670, title: 813, text: 879, room: 140, rule: 1020, tags: 1020 }
+
+// 7번 후보 엽서에만 그리는 밤바다 띠. 글자는 x 74~1006 안에 둔다.
+function drawNight(ctx, label, { key, notes }) {
+  const top = 1045,
+    navy = '#10264a',
+    yellow = '#ffd75e'
+  const dot = (x, y, r, color) => {
+    ctx.fillStyle = color
+    ctx.beginPath()
+    ctx.arc(x, y, r, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  ctx.fillStyle = navy
+  ctx.beginPath()
+  ctx.moveTo(0, 1193)
+  ctx.lineTo(0, top)
+  for (let x = 0; x < 1080; x += 60) ctx.quadraticCurveTo(x + 30, top + (x % 120 ? 8 : -8), x + 60, top)
+  ctx.lineTo(1080, 1193)
+  ctx.closePath()
+  ctx.fill()
+  for (const [x, y] of [
+    [132, 1057],
+    [348, 1055],
+    [571, 1058],
+    [806, 1055],
+    [968, 1058],
+  ])
+    dot(x, y, 2, '#ffe9a3')
+  dot(1040, 1082, 13, yellow)
+  dot(1046, 1077, 12, navy)
+  const shift = notes.length > 1 ? 0 : 14
+  label(key, 74, 1099 + shift, 40, yellow, 850)
+  notes.forEach((v, i) => label(v, 74, 1139 + shift + i * 34, 26, '#e6edf8', 650))
+}
+
 // tags: 표시하기로 한 반려견별 이름과 체중. 모두 숨기면 빈 배열이다.
-async function postcard({ c, gear, pitch, state, detail, week, model, count, total }, tags, heading, active) {
+async function postcard(
+  { c, gear, pitch, state, detail, week, model, count, total, night },
+  tags,
+  heading,
+  active,
+) {
+  const at = night ? compact : usual
   const canvas = document.createElement('canvas')
   canvas.width = 1080
   canvas.height = 1350
@@ -82,44 +127,57 @@ async function postcard({ c, gear, pitch, state, detail, week, model, count, tot
   }
   rect(0, 0, 1080, 1350, 0, paper)
   rect(0, 0, 1080, 18, 0, tone)
+  ctx.save()
+  ctx.translate(0, -at.lift)
   label('미자는 7번까지', 68, 105, 37, rust, 850)
   label('·   ' + palette(c.key).label, 316, 104, 32, '#776b57', 650, 468)
   label(c.name, 64, 207, 78, pine, 900, 732)
   drawStamp(ctx, label, c.key, total)
+  ctx.restore()
   const svg = art(gear, pitch, state, c.key, 'print').replace('<svg ', '<svg width="2400" height="990" ')
   const img = new Image()
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
   await img.decode()
   if (!active()) return
-  ctx.drawImage(img, 0, 259, 1080, 446)
+  if (night) {
+    // 비율은 그대로 두고 위쪽 18px만 가린다.
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(0, at.art, 1080, 428)
+    ctx.clip()
+    ctx.drawImage(img, 0, at.art - 18, 1080, 446)
+    ctx.restore()
+  } else ctx.drawImage(img, 0, at.art, 1080, 446)
   const status = (pitch ? pitch + '번  ·  ' : '') + stateName[state]
   ctx.font = '800 34px -apple-system, sans-serif'
   const labelWidth = Math.ceil(ctx.measureText(status).width) + 62
-  rect(68, 752, labelWidth, 68, 34, tone)
-  label(status, 99, 798, 34, paper, 800, labelWidth - 62)
+  rect(68, at.status, labelWidth, 68, 34, tone)
+  label(status, 99, at.status + 46, 34, paper, 800, labelWidth - 62)
   label(
     `${gearName[gear]}  ·  반려견 ${count}마리`,
     labelWidth + 156,
-    798,
+    at.status + 46,
     35,
     pine,
     750,
     842 - labelWidth,
   )
-  label(detail[0], 69, 908, 64, pine, 850)
-  paragraph(detail[1], 978)
+  label(detail[0], 69, at.title, 64, pine, 850)
+  paragraph(detail[1], at.text, at.room)
   if (c.key === '01' && !tags.length)
-    label('동반 수칙   중소형견 15kg 미만 · 한 자리 최대 2마리', 74, 1154, 30, tone, 700)
+    label('동반 수칙   중소형견 15kg 미만 · 한 자리 최대 2마리', 74, at.rule, 30, tone, 700)
   if (tags.length) {
     ctx.font = '650 30px -apple-system, sans-serif'
     if (ctx.measureText(tags.join('  ·  ')).width < 830)
-      label(heading + '   ' + tags.join('  ·  '), 74, 1154, 30, tone, 650)
+      label(heading + '   ' + tags.join('  ·  '), 74, at.rule, 30, tone, 650)
     else {
+      // 7번 후보는 최대 2마리라 띠가 있을 때는 한 줄로 끝난다.
       tags.forEach((v, i) =>
-        label(v, 74 + (i % 2) * 474, 1125 + Math.floor(i / 2) * 36, 27, tone, 650, 452),
+        label(v, 74 + (i % 2) * 474, at.tags + Math.floor(i / 2) * 36, 27, tone, 650, 452),
       )
     }
   }
+  if (night) drawNight(ctx, label, night)
   ctx.setLineDash([12, 11])
   ctx.strokeStyle = '#baa98a'
   ctx.lineWidth = 3
@@ -143,7 +201,7 @@ function asFile(url, name) {
   for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i)
   return new File([bytes], name, { type: 'image/png' })
 }
-const describe = ({ c, gear, pitch, count, state, detail }) =>
+const describe = ({ c, gear, pitch, count, state, detail, night }) =>
   [
     c.name,
     pitch ? pitch + '번' : '',
@@ -151,6 +209,7 @@ const describe = ({ c, gear, pitch, count, state, detail }) =>
     gearName[gear],
     `반려견 ${count}마리`,
     ...detail,
+    ...(night ? [night.key, ...night.notes] : []),
   ].join(' ')
 function layout(info, lines, hasName = false) {
   const { c, pitch } = info
@@ -281,8 +340,7 @@ function mountCard(dialog, make, { names, weights }, sync, onEdit) {
       const waiting = '앞선 공유가 끝난 뒤 다시 눌러 주세요.'
       status.textContent = waiting
       await sharing.catch(() => {})
-      if (owns(token) && status.textContent === waiting)
-        status.textContent = '이제 다시 공유할 수 있어요.'
+      if (owns(token) && status.textContent === waiting) status.textContent = '이제 다시 공유할 수 있어요.'
       return
     }
     send.disabled = true

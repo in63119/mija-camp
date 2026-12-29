@@ -587,10 +587,14 @@ const tapEdges = {
 dialog.addEventListener('cancel', () => {
   notebookTap = null
 })
+// 레이아웃이 바뀐 뒤 같은 지점을 다시 터치할 때만 새 링크를 보호한다.
+// 다른 위치를 누르거나 키보드로 새 링크를 선택한 경우에는 기다리지 않는다.
+const tapLimit = (previous, e) =>
+  previous.arrival && e.target.closest('.near-jump,.booking a') ? 650 : repeatMs
 const repeats = (previous, e, type) =>
   previous &&
   previous.type === type &&
-  e.timeStamp - previous.time < repeatMs &&
+  e.timeStamp - previous.time < tapLimit(previous, e) &&
   Math.hypot(e.clientX - previous.x, e.clientY - previous.y) <= 8 &&
   (e.detail > 1 || type === 'touch')
 // 후보로 이동한 뒤 같은 자리의 두 번째 누름이 #right의 초점을 빼앗지 않게 한다.
@@ -618,6 +622,7 @@ const tapOf = (e, linksOnly, go) => ({
   x: e.clientX,
   y: e.clientY,
   time: e.timeStamp,
+  arrival: e.pointerType === 'touch' && Boolean(e.target.closest('.to-seven')),
   linksOnly,
   go,
 })
@@ -647,7 +652,7 @@ document.addEventListener(
     // 이때는 같은 자리의 링크만 막는다.
     const linksOnly = !boundary && (e.target === dialog || e.target.closest('button,a[target="_blank"]'))
     if (boundary || linksOnly) {
-      const go = e.target.closest('.ticket-foot summary,.go-place,.other-go,.soldout-go,.spare-pitches button,.weight-preview,.near-go,.route-go,.near-return,.near-jump,.live-top')
+      const go = e.target.closest('.to-seven,.ticket-foot summary,.go-place,.other-go,.soldout-go,.spare-pitches button,.weight-preview,.near-go,.route-go,.near-return,.near-jump,.live-top')
       notebookTap = tapOf(e, Boolean(linksOnly), Boolean(go))
     }
   },
@@ -994,8 +999,18 @@ function share() {
     if (c.key === '01' && pitch === 7 && ev.state === 'pass') {
       const { answered, total, after, seats } = availability(data, dogs)
       if (seats.length) backup.push('A7이 찼다면 ' + seats.join('·') + '번도 예약처에서 확인해 주세요.')
-      if (answered && total)
-        backup.push(`부산 AI 답변 ${answered}건 중 후보가 있는 답변은 ${total}건, 부산항을 빼면 ${after}건입니다. (${data.weeks.at(-1)}~${data.weeks[0]} 시작 주)`)
+      if (answered && total) {
+        const period = `${data.weeks.at(-1)}~${data.weeks[0]} 시작 주`
+        backup.push(`부산 AI 답변 ${answered}건 중 후보가 있는 답변은 ${total}건, 부산항을 빼면 ${after}건입니다. (${period})`)
+        // 엽서 하단의 밤바다 띠와 대체 텍스트가 함께 쓴다.
+        info.night = {
+          key: `부산항을 빼면 후보가 있는 답변 ${total}건 → ${after}건`,
+          notes: [
+            `부산 AI 답변 ${answered}건 · ${period} · 동반 수칙 기준`,
+            ...(seats.length ? [`A7이 찼다면 ${seats.join('·')}번도 예약처에서 확인`] : []),
+          ],
+        }
+      }
     }
     const lines = [
       `${c.name}${pitch ? ' ' + pitch + '번' : ''} · ${stateName[ev.state]}`,

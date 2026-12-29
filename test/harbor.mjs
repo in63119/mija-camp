@@ -227,6 +227,55 @@ try {
     await context.close()
     console.log('PASS', width, height, '스크롤 없이 불빛 전체와 전환 확인')
   }
+  // 8번 버튼을 누른 자리에 7번의 다른 링크가 놓여도 같은 지점의 뒤늦은 탭으로 이동하지 않는다.
+  for (const [width, height, saved] of [
+    [412, 732, false],
+    [430, 730, false],
+    [659, 720, false],
+    [850, 720, true],
+    [390, 844, false],
+    [850, 719, false],
+    [851, 720, false],
+    [1280, 720, false],
+  ]) {
+    const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: true })
+    const p = await ctx.newPage()
+    const external = []
+    ctx.setDefaultTimeout(4000)
+    await ctx.route('**/*', (r) => {
+      if (r.request().url() === url) return r.fulfill({ body: html, contentType: 'text/html' })
+      external.push(r.request().url())
+      return r.abort()
+    })
+    await p.goto(url)
+    if (saved) {
+      await p.locator('header [data-do="profile"]').click()
+      await p.fill('#name0', '긴이름을가진반려견미자야')
+      await p.check('#remember')
+      await p.locator('#settings .primary').click()
+      await p.reload()
+      await p.locator('.news.is-return').waitFor()
+    }
+    const btn = await p.locator('.to-seven').boundingBox()
+    const x = btn.x + btn.width / 2
+    const y = btn.y + btn.height - 2
+    assert.ok(y < height)
+    await p.touchscreen.tap(x, y)
+    await p.waitForTimeout(500)
+    await p.touchscreen.tap(x, y)
+    await p.waitForTimeout(220)
+    assert.equal(await p.locator('.slot[aria-pressed=true]').innerText(), '7')
+    assert.equal(await p.locator('.near[open]').count(), 0, width + ' 울산')
+    assert.deepEqual(external, [], width + ' 예약처')
+    assert.equal(ctx.pages().length, 1)
+    const link = p.locator('.near-jump')
+    await link.tap()
+    await p.locator('.near[open]').waitFor()
+    assert.equal(await p.locator('#near-title:focus').count(), 1)
+    assert.deepEqual(external, [])
+    await ctx.close()
+    console.log('PASS', width, height, '500ms 재탭 무효·울산 직접 선택 가능')
+  }
 } finally {
   await browser.close()
 }

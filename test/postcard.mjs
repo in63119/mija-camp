@@ -9,15 +9,38 @@ import { chromium } from 'playwright-core'
 function instrument() {
   const qa = (window.qa = { shares: [], copies: [], supported: true })
   const labels = new WeakMap()
+  const boxes = new WeakMap()
   const fill = CanvasRenderingContext2D.prototype.fillText
   CanvasRenderingContext2D.prototype.fillText = function (text, ...args) {
     labels.set(this.canvas, (labels.get(this.canvas) || '') + text + '\n')
+    // 회전과 최대 폭까지 반영한 실제 글자 영역을 남긴다.
+    const [x, y, max = Infinity] = args
+    const m = this.measureText(text)
+    const squeeze = Math.min(1, max / m.width)
+    const t = this.getTransform()
+    const points = [-m.actualBoundingBoxLeft * squeeze, m.actualBoundingBoxRight * squeeze].flatMap((dx) =>
+      [-m.actualBoundingBoxAscent, m.actualBoundingBoxDescent].map((dy) =>
+        t.transformPoint(new DOMPoint(x + dx, y + dy)),
+      ),
+    )
+    const xs = points.map((p) => p.x),
+      ys = points.map((p) => p.y)
+    const box = {
+      text,
+      left: Math.min(...xs),
+      right: Math.max(...xs),
+      top: Math.min(...ys),
+      bottom: Math.max(...ys),
+    }
+    boxes.set(this.canvas, [...(boxes.get(this.canvas) || []), box])
     return fill.call(this, text, ...args)
   }
   const encode = HTMLCanvasElement.prototype.toDataURL
   HTMLCanvasElement.prototype.toDataURL = function (...args) {
     qa.labels = labels.get(this) || ''
     labels.delete(this)
+    qa.boxes = boxes.get(this) || []
+    boxes.delete(this)
     const src = encode.apply(this, args)
     if (qa.next === 'fail') {
       qa.next = undefined
@@ -102,8 +125,7 @@ try {
   const next = (mode) => page.evaluate((mode) => (qa.next = mode), mode)
   const frames = () =>
     page.evaluate(
-      () =>
-        new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
     )
   async function release() {
     await page.evaluate(() => {
@@ -130,6 +152,51 @@ try {
     assert.deepEqual([width, height], [1080, 1350])
     return Buffer.from(bytes, 'base64')
   }
+  const printed = async () => ({
+    ...(await page.evaluate(() => ({ labels: qa.labels, boxes: qa.boxes }))),
+    alt: await img.getAttribute('alt'),
+  })
+  // 기대값은 하드코딩하지 않고 같은 창의 공유 문구에서 읽는다.
+  async function nightBand() {
+    const message = await text()
+    const { labels, boxes, alt } = await printed()
+    const facts = message.match(
+      /부산 AI 답변 (\d+)건 중 후보가 있는 답변은 (\d+)건, 부산항을 빼면 (\d+)건입니다\. \((.+ 시작 주)\)/,
+    )
+    assert.ok(facts, message)
+    const [, answered, total, after, period] = facts
+    const seats = message.match(/A7이 찼다면 (.+)번도/)
+    const band = [
+      `부산항을 빼면 후보가 있는 답변 ${total}건 → ${after}건`,
+      `부산 AI 답변 ${answered}건 · ${period} · 동반 수칙 기준`,
+      ...(seats ? [`A7이 찼다면 ${seats[1]}번도 예약처에서 확인`] : []),
+    ]
+    const lines = labels.split('\n')
+    for (const line of band) {
+      assert.ok(lines.includes(line), 'Missing on canvas: ' + line)
+      assert.ok(alt.includes(line), 'Missing in alt: ' + line)
+    }
+    if (!seats) assert.doesNotMatch(labels + alt, /A7이 찼다면/)
+    const footer = lines.filter((line) => /^(규정 확인 |출처 GenRank\.com)/.test(line))
+    assert.equal(footer.length, 2)
+    for (const [i, a] of boxes.entries()) {
+      const where = JSON.stringify(a)
+      assert.ok(a.left >= 0 && a.right <= 1080 && a.top >= 18 && a.bottom <= 1350, where)
+      if (band.includes(a.text)) assert.ok(a.top > 1049 && a.bottom < 1190, where)
+      else if (footer.includes(a.text)) assert.ok(a.top > 1196, where)
+      else assert.ok(a.bottom < 1041, where)
+      for (const b of boxes.slice(i + 1))
+        assert.ok(
+          a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top,
+          'Overlapping labels: ' + where + JSON.stringify(b),
+        )
+    }
+  }
+  async function noBand() {
+    const { labels, alt } = await printed()
+    assert.match(labels, /출처 GenRank\.com/)
+    assert.doesNotMatch(labels + alt, /부산 AI 답변|부산항을 빼면|동반 수칙 기준|A7이 찼다면/)
+  }
   async function effects(saves, shares) {
     await frames()
     assert.equal(downloads.length, saves)
@@ -151,6 +218,7 @@ try {
   await release()
   const original = await preview()
   assert.doesNotMatch(await page.evaluate(() => qa.labels), /11\s*kg/)
+  await nightBand()
   await effects(0, 0)
   console.log('PASS 8→7번 후보, PNG 대기 중 문구 복사와 미리보기 완료')
 
@@ -217,6 +285,7 @@ try {
   await click('share')
   const previous = await preview()
   assert.match(await text(), /16번 · 제한/)
+  await noBand()
   await next('hold')
   await weight.check()
   await held()
@@ -252,6 +321,7 @@ try {
   await click('share')
   const tent = await preview()
   assert.match(await text(), /17번 · 규정상 후보/)
+  await noBand() // 같은 부산항의 다른 후보 자리에도 띠가 없다.
   assert.ok(!tent.equals(blocked), 'Tent and camper verdicts must differ')
   assert.equal(await send.isVisible(), false)
   assert.equal(await save.isVisible(), true)
@@ -335,6 +405,47 @@ try {
   }
   await click('dismiss')
   console.log('PASS 가로 화면에서 Tab과 Shift+Tab으로 체중과 저장·공유 버튼이 헤더에 가려지지 않음')
+
+  // 처음 조건으로 다시 열어 7번 띠의 개인정보와 배치를 확인한다.
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(url)
+  await page.locator('#result.block button').click()
+  await click('profile')
+  await page.fill('#kg0', '14.25')
+  await page.locator('form .primary').click()
+  await click('share')
+  assert.ok((await preview()).equals(original), 'The 7th pitch card revealed a private weight change')
+  assert.doesNotMatch((await printed()).alt, /14\.25/)
+  await nightBand()
+  await weight.check()
+  await preview()
+  assert.match((await printed()).labels, /14\.25\s*kg/)
+  await nightBand()
+  await click('dismiss')
+  // 가장 긴 이름 두 개와 체중을 모두 표시한다.
+  const longNames = ['가나다라마바사아자차카타', '파하거너더러머버서어저처']
+  await click('profile')
+  await click('count:2')
+  for (const [i, name] of longNames.entries()) {
+    await page.fill('#name' + i, name)
+    await page.fill('#kg' + i, '14.25')
+  }
+  await page.locator('form .primary').click()
+  await click('share')
+  await preview()
+  assert.match(await text(), /7번 · 규정상 후보/)
+  const hidden = await printed()
+  for (const name of longNames) assert.ok(!(hidden.labels + hidden.alt).includes(name))
+  await nightBand()
+  await page.locator('#show-name').check()
+  await preview()
+  await weight.check()
+  await preview()
+  const shown = await printed()
+  for (const name of longNames) assert.ok(shown.labels.includes(name + ' 14.25kg'))
+  await nightBand()
+  await click('dismiss')
+  console.log('PASS 7번 밤바다 띠의 라벨·alt·겹침 없음, 긴 이름 2마리, 다른 자리 미노출')
   assert.deepEqual(errors, [])
   console.log('PASS 11kg·14.25kg 미동의 PNG 동일, 동의한 소수 체중만 표기, 외부 요청 없음')
 } finally {
