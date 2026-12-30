@@ -111,16 +111,19 @@ export function matchTeams(data, a, b) {
     })
 }
 
+// 한 팀이라도 제한됐으면 나머지를 확인해도 함께 갈 수 없다.
+export const limited = ({ left, right }) => [left.state, right.state].includes('block')
+
 // 서로 다른 번호까지 확인한 시설만 주간 비교의 후보로 센다.
-const verdicts = { pair: 'pass', single: 'block', block: 'block' }
+const verdictOf = (match) => (limited(match) ? 'block' : match.state === 'pair' ? 'pass' : 'check')
 
 export function busanWeeks(data, matches) {
-  const states = new Map(matches.map(({ camp, state }) => [camp.key, state]))
+  const verdicts = new Map(matches.map((match) => [match.camp.key, verdictOf(match)]))
   const { rows } = personal({ ...data, answers: reliable(data.answers) }, null)
   const judged = rows.map((entry) => {
     const items = entry.items.map((item) => ({
       ...item,
-      verdict: { state: verdicts[states.get(item.camp?.key)] ?? 'check' },
+      verdict: { state: verdicts.get(item.camp?.key) ?? 'check' },
     }))
     const found = items.filter(({ verdict }) => verdict.state === 'pass')
     const unknown = items.some(({ verdict }) => verdict.state === 'check')

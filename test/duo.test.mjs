@@ -286,6 +286,41 @@ test('C5 번호를 모르는 시설은 주간 후보로 세지 않는다', () =>
   assert.equal(result.after.count, 0)
 })
 
+test('C5 한 팀이 제한된 시설은 다른 팀이 확인 필요여도 주간에서 제한이다', () => {
+  const { a, b } = readDuo('#duo=1_c_8___u_c_8.1___u')
+  const saved = load('answers')
+  const answers = Array.isArray(saved) ? saved : saved.answers
+  const data = dataOf(answers, weeks)
+  for (const [x, y] of [[a, b], [b, a]]) {
+    const matches = matchTeams(data, x, y)
+    const seven = matches.find(({ camp }) => camp.key === '07')
+    assert.deepEqual([seven.left.state, seven.right.state].sort(), ['block', 'check'])
+    assert.equal(seven.state, 'check')
+    const { before } = busanWeeks(data, matches).pairs.find(({ model }) => model === 'serpapi/google-ai-overview')
+    assert.deepEqual(before.items.map(({ camp }) => camp?.key).sort(), ['02', '03', '05', '07'])
+    assert.deepEqual(before.items.map(({ verdict }) => verdict.state), Array(4).fill('block'))
+    assert.equal(before.state, 'none')
+    assert.deepEqual(before.matches, [])
+  }
+})
+
+test('C5 제한된 팀이 없으면 주간에서도 확인 필요로 남는다', () => {
+  const data = dataOf([answer('a', last, ['07']), answer('a', latest, ['07'])])
+  const two = team('tent', ['8', '3'])
+  for (const [x, y, states] of [
+    [tent, two, ['pass', 'check']],
+    [two, tent, ['check', 'pass']],
+    [two, two, ['check', 'check']],
+  ]) {
+    const matches = matchTeams(data, x, y)
+    const seven = matches.find(({ camp }) => camp.key === '07')
+    assert.deepEqual([seven.left.state, seven.right.state], states)
+    const [{ after }] = busanWeeks(data, matches).pairs
+    assert.equal(after.items[0].verdict.state, 'check')
+    assert.equal(after.state, 'unknown')
+  }
+})
+
 test('C5 실제 답변은 12월 20일 4건에서 27일 6건이 된다', () => {
   const saved = load('answers')
   const answers = Array.isArray(saved) ? saved : saved.answers

@@ -3,7 +3,7 @@
 // Chrome 경로는 CHROME_PATH나 CHROME에 넣는다. 없으면 Mac 기본 위치를 찾는다.
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
-import { busanWeeks, matchTeams, readDuo } from '../src/duo.mjs'
+import { busanWeeks, limited, matchTeams, readDuo } from '../src/duo.mjs'
 import { FEED_URL, kstSunday } from '../src/live-feed.mjs'
 import { KEY } from '../src/remember.mjs'
 
@@ -286,16 +286,19 @@ try {
     await user.stage('result')
     assert.equal(new URL(await user.copy()).hash, INVITE + '_c_8-3___u')
 
-    // 번호 후보, 둘 다 가능하지만 번호 모름, 확인 필요, 한 팀만, 모두 제한
+    // 번호 후보, 둘 다 가능하지만 번호 모름, 확인 필요, 한 팀 제한·다른 팀 확인 필요, 한 팀만, 모두 제한
+    const groupOf = (match) => (match.state === 'check' && limited(match) ? 'limited' : match.state)
     for (const [hash, known] of [
       [RESULT, { '01': 'pair', '07': 'single', '02': 'block' }],
       ['#duo=1_t_8___u_t_8___u', { '07': 'both', 16: 'check' }],
       ['#duo=1_t_8___u_t_15___u', { '01': 'single' }],
       ['#duo=1_t_8___u_t_8-3___u', { '07': 'check' }],
+      ['#duo=1_c_8___u_c_8.1___u', { '07': 'limited' }],
     ]) {
       await user.follow(hash)
       const shown = await user.groups()
-      const expected = Object.groupBy(matchesOf(hash), ({ state }) => state)
+      const expected = Object.groupBy(matchesOf(hash), groupOf)
+      assert.equal(Object.values(shown).flat().length, 32)
       assert.deepEqual(
         shown,
         Object.fromEntries(Object.entries(expected).map(([state, list]) => [state, list.map(({ camp }) => camp.key)])),

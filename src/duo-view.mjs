@@ -1,5 +1,5 @@
 import banner from './duo-banner.svg'
-import { busanWeeks, matchTeams } from './duo.mjs'
+import { busanWeeks, limited, matchTeams } from './duo.mjs'
 import { refreshStatus } from './provenance.mjs'
 import { dog } from './scenery.mjs'
 import { busan, esc, ico, link, modelName, portEdge, shortWeek, source, stateName } from './view.mjs'
@@ -159,9 +159,6 @@ const verdict = (letter, role, { state, reason }) =>
 const verdicts = ({ left, right }, role) =>
   `<ul class="duo-verdicts">${verdict('A', role.A, left)}${verdict('B', role.B, right)}</ul>`
 
-// 한 팀이 이미 제한됐으면 나머지를 확인해도 함께 갈 수 없다.
-const limited = ({ left, right }) => [left.state, right.state].includes('block')
-
 // 자료의 주의 문구를 먼저 쓰고, 거기에 없는 핵심 수칙만 덧붙인다.
 function cautions({ camp, left, right, pair, state }, teams) {
   const tip = camp.tip ?? ''
@@ -315,9 +312,13 @@ const groups = [
   ['pair', '서로 다른 두 자리 후보', '각 팀에 맞는 번호가 하나씩 있어요. 빈자리는 예약처에서 확인하세요.'],
   ['both', '시설 후보 · 두 자리 문의', '두 팀 모두 규정에 맞지만 자리 번호는 확인하지 못했어요.'],
   ['check', '확인 필요', '아직 확정할 수 없어요. 팀별 이유를 확인하세요.'],
+  ['limited', '함께 갈 수 없음 (한 팀 제한 · 다른 팀 확인 필요)', '한 팀이 이미 제한되어, 다른 팀을 확인해도 함께 갈 수 없어요.'],
   ['single', '한 팀만 가능', '다른 한 팀은 규정에 맞지 않아요.'],
   ['block', '두 팀 모두 제한', '두 팀 모두 현재 조건으로는 이용하기 어려워요.'],
 ]
+
+// 판정은 'check' 그대로 두고, 한 팀이 제한된 곳만 화면에서 따로 묶는다.
+const groupOf = (match) => (match.state === 'check' && limited(match) ? 'limited' : match.state)
 
 function campRow(data, match, role, week, teams) {
   const { camp, pair } = match
@@ -334,12 +335,10 @@ function campRow(data, match, role, week, teams) {
 
 function rules(data, matches, role, week, teams) {
   const list = groups.map(([state, title, note]) => {
-    const found = matches.filter((match) => match.state === state)
+    const found = matches.filter((match) => groupOf(match) === state)
     if (!found.length) return ''
-    const stuck = state === 'check' ? found.filter(limited).length : 0
-    const mixed = stuck ? ` 이 중 ${stuck}곳은 이미 한 팀이 제한되어 함께 갈 수 없어요.` : ''
     return `<details class="duo-more duo-group" data-state="${state}"><summary id="duo-group-${state}"><span>${title} <b>${found.length}곳</b></span>${ico('down')}</summary>
-      <p>${note}${mixed}</p><ul class="duo-camplist">${found.map((match) => campRow(data, match, role, week, teams)).join('')}</ul></details>`
+      <p>${note}</p><ul class="duo-camplist">${found.map((match) => campRow(data, match, role, week, teams)).join('')}</ul></details>`
   })
   return `<section class="duo-rules" aria-labelledby="duo-rules-title"><h4 class="duo-role" id="duo-rules-title">캠핑장 ${matches.length}곳 규정과 근거</h4>${list.join('')}</section>`
 }
