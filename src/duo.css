@@ -75,6 +75,7 @@
   --cut: #d3b285;
   background: var(--night);
   scroll-padding: 84px 0 16px;
+  overflow-anchor: none; /* 위쪽 알림이 나타날 때의 위치는 duo-client.mjs가 맞춘다. */
 }
 #modal:has(.duo) #panel {
   padding: 0 14px 18px;
@@ -88,10 +89,15 @@
 #modal:has(.duo) #pop-title {
   min-width: 0;
   font-size: 19px;
-  outline-offset: 2px;
+}
+/* 읽기 도구의 시작점으로만 초점을 받는다. Tab으로는 올 수 없어 테두리를 그리지 않는다. */
+#modal:has(.duo) #pop-title:focus {
+  outline: 0;
 }
 #modal:has(.duo) .pophead .iconbtn {
   flex: none;
+  min-width: 44px;
+  min-height: 44px;
   background: var(--paper);
 }
 .duo,
@@ -131,6 +137,12 @@
 .duo .light:hover {
   background: #eaf1df;
 }
+.duo a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+}
 .duo-back > button,
 .duo-share > button,
 .duo-book {
@@ -157,26 +169,29 @@
   padding-top: 16px;
   border-top: 2px dashed var(--cut);
 }
+/* 티켓 밖으로 나가지 않는 반원이라 좁은 화면에서 가로 스크롤을 만들지 않는다. */
 .duo-back::before,
 .duo-back::after {
   content: '';
   position: absolute;
   z-index: 1;
   top: -11px;
-  width: 20px;
+  box-sizing: border-box;
+  width: 11px;
   height: 20px;
   border: 1px solid var(--cut);
-  border-radius: 50%;
   background: var(--night);
   pointer-events: none;
 }
 .duo-back::before {
-  left: -11px;
-  clip-path: inset(-1px -1px -1px 50%);
+  left: -1px;
+  border-left: 0;
+  border-radius: 0 10px 10px 0;
 }
 .duo-back::after {
-  right: -11px;
-  clip-path: inset(-1px 50% -1px -1px);
+  right: -1px;
+  border-right: 0;
+  border-radius: 10px 0 0 10px;
 }
 .duo-art {
   display: flex;
@@ -292,8 +307,41 @@
   color: var(--forest);
   font-weight: 700;
 }
+/* 알림 영역은 비어 있어도 접근성 트리에 남기고, 배치에서만 뺀다. */
 .duo-status:empty {
-  display: none;
+  position: absolute;
+}
+.duo .duo-recap {
+  display: grid;
+  gap: 6px;
+}
+.duo-recap li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--pine);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.duo-recap .duo-badge {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  font-size: 13px;
+}
+.duo-local {
+  padding: 10px 12px;
+  border: 1px dashed var(--cut);
+  border-radius: 11px;
+}
+.duo .duo-cautions {
+  display: grid;
+  gap: 3px;
+  padding-left: 17px;
+  color: #7d3014;
+  font-size: 13px;
+  line-height: 1.5;
+  list-style: disc;
 }
 .duo #duo-url {
   font-size: 16px;
@@ -442,11 +490,12 @@
   color: #8f2e13;
   font-weight: 700;
 }
-/* 읽기 도구가 바뀐 내용을 알리도록 영역은 남긴다. */
+/* 읽기 도구가 바뀐 내용을 알리도록 영역은 남기고, 배치에서만 뺀다. */
 .duo .duo-error:empty {
-  margin-top: -14px;
+  position: absolute;
   padding: 0;
   border: 0;
+  background: none;
 }
 .duo-actions {
   display: grid;
@@ -485,6 +534,7 @@
 }
 .duo-numbers li {
   display: grid;
+  align-content: space-between; /* 한쪽 팀 이름만 줄이 바뀌어도 번호는 같은 높이에 둔다. */
   justify-items: center;
   gap: 4px;
   padding: 0 4px;
@@ -504,8 +554,12 @@
   font-weight: 750;
 }
 .duo-numbers strong {
-  font: 900 clamp(48px, 16vw, 68px)/1.05 Georgia, serif;
+  font: 900 clamp(52px, 16vw, 68px)/1.05 -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  font-variant-numeric: lining-nums tabular-nums;
   white-space: nowrap;
+}
+.duo-numbers.is-long strong {
+  font-size: clamp(38px, 12.5vw, 46px);
 }
 .duo-numbers .is-b strong {
   color: var(--coral);
@@ -643,10 +697,7 @@
 }
 .duo-model > a,
 .duo-links a {
-  display: inline-flex;
-  align-items: center;
   gap: 4px;
-  min-height: 44px;
   font-size: 13px;
   font-weight: 700;
 }
@@ -668,7 +719,15 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 10px;
+  order: 1;
   padding: 0 4px;
+}
+.duo-live.is-urgent {
+  order: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--coral);
+  border-radius: 14px;
+  background: #fff0e8;
 }
 .duo .duo-live p {
   font-size: 13px;
@@ -724,15 +783,24 @@
     border-top: 0;
     border-left: 2px dashed var(--cut);
   }
+  .duo-back::before,
+  .duo-back::after {
+    left: -11px;
+    width: 20px;
+    height: 11px;
+    border: 1px solid var(--cut);
+  }
   .duo-back::before {
-    clip-path: inset(50% -1px -1px -1px);
+    top: -1px;
+    border-top: 0;
+    border-radius: 0 0 10px 10px;
   }
   .duo-back::after {
     top: auto;
     right: auto;
-    bottom: -11px;
-    left: -11px;
-    clip-path: inset(-1px -1px 50% -1px);
+    bottom: -1px;
+    border-bottom: 0;
+    border-radius: 10px 10px 0 0;
   }
   .duo-art {
     margin-inline: -24px;

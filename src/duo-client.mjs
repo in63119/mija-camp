@@ -45,12 +45,10 @@ export function startDuo({ data, dialog, panel, show, own, live, copy, sync }) {
 
   function urlOf({ stage, a, b }) {
     const hash = stage === 'start' ? duoHash(a) : stage === 'result' ? duoHash(a, b) : null
-    if (!hash) return ''
-    const file = location.protocol === 'file:'
-    const { base, index } = data.catalog ?? {}
-    const path = data.catalog ? base + (file ? 'index.html' : index) : ''
-    // 경로만 가져와서 지금 주소의 query와 fragment는 섞이지 않는다.
-    return (file ? 'file://' + location.host : location.origin) + new URL(path, location.href).pathname + hash
+    // 기기에서 연 파일의 경로는 친구가 열 수 없고 사용자 이름이 담길 수 있어 링크를 만들지 않는다.
+    if (!hash || !/^https?:$/.test(location.protocol)) return ''
+    // 사이트는 도메인 루트에 있다. 지금 주소의 경로와 query는 담지 않는다.
+    return location.origin + '/' + hash
   }
   // find: 다시 그린 뒤 초점을 둘 곳. 빈 문자열이면 제목에 두고, 넘기면 스크롤을 지킨다.
   function draw(find) {
@@ -62,6 +60,8 @@ export function startDuo({ data, dialog, panel, show, own, live, copy, sync }) {
     if ($('live')) observer.observe($('live'), { attributes: true, childList: true, characterData: true, subtree: true })
     syncLive()
     ;((find && panel.querySelector(find)) || title).focus({ preventScroll: true })
+    // 복사 실패 때 펼친 주소 칸처럼 다시 그리며 숨은 요소는 초점을 받지 못한다.
+    if (!panel.contains(document.activeElement)) title.focus({ preventScroll: true })
     if (find !== undefined) dialog.scrollTop = top
   }
   // 하단 #live의 상태를 옮긴다. 폼은 건드리지 않는다. 정적 빌드에서는 view의 안내를 그대로 둔다.
@@ -69,6 +69,8 @@ export function startDuo({ data, dialog, panel, show, own, live, copy, sync }) {
     const box = $('duo-live')
     const source = $('live')
     if (!box || !source) return
+    const below = box.nextElementSibling
+    const place = below.getBoundingClientRect().top
     if (!$('duo-live-title')) {
       box.tabIndex = -1
       box.innerHTML =
@@ -91,6 +93,18 @@ export function startDuo({ data, dialog, panel, show, own, live, copy, sync }) {
     toggle('apply', '새 자료 적용', !source.querySelector('[data-do="live-apply"]').disabled)
     // 누른 버튼은 확인하는 동안에도 남겨 초점을 지킨다.
     toggle('retry', '다시 확인', source.dataset.tone === 'warn' || document.activeElement?.dataset.duo === 'retry')
+    // 누를 것이 있을 때만 맨 위에 보인다. 요소를 옮기지 않아 초점과 읽기 도구의 알림이 끊기지 않는다.
+    box.classList.toggle('is-urgent', Boolean(box.querySelector('[data-duo]')))
+    // 아래로 내려가 입력하던 중이면 보던 칸을 화면의 같은 자리에 둔다.
+    const moved = below.getBoundingClientRect().top - place
+    if (moved && dialog.scrollTop > 0) dialog.scrollTop += moved
+  }
+  // 공용 복사가 끝나면 전송은 따로 해야 한다고 알린다.
+  async function copyLink() {
+    const status = $('duo-copy-status')
+    await copy(status, $('duo-url'))
+    if (status.textContent === '복사했어요.')
+      status.textContent = '링크를 복사했어요. 아직 보내지 않았으니 친구에게 직접 보내 주세요.'
   }
 
   // 받은 조건을 현재 방문 기록에서 지운다. 다른 fragment는 건드리지 않는다.
@@ -212,7 +226,7 @@ export function startDuo({ data, dialog, panel, show, own, live, copy, sync }) {
     if (action === 'sample') apply({ b: cleanTeam({ ...blank(), weights: ['8'] }) })
     else if (action === 'editA' || action === 'editB') edit(action)
     else if (action === 'cancel') cancel()
-    else if (action === 'copy') copy($('duo-copy-status'), $('duo-url'))
+    else if (action === 'copy') copyLink()
   })
   window.addEventListener('hashchange', enter)
 
@@ -229,6 +243,8 @@ export function startDuo({ data, dialog, panel, show, own, live, copy, sync }) {
       draw(action ? `[data-duo="${action}"]` : active?.id ? '#' + CSS.escape(active.id) : '')
     },
     closed() {
+      // 닫은 창에 두 팀 조건을 남기지 않는다. 다른 창의 내용이면 건드리지 않는다.
+      if (panel.querySelector('.duo')) panel.replaceChildren()
       if (!state) return
       observer.disconnect()
       if (state.linked) unlink()

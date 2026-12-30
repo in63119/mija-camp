@@ -53,16 +53,19 @@ export function readDuo(hash) {
 }
 
 // 두 팀이 쓸 서로 다른 번호. 부산항은 7·6번을 먼저 고르고 나머지는 작은 번호부터 고른다.
+// 황방산은 111번이 먼저다. 104번은 공식 시설표와 배치도가 달라 다른 조합이 없을 때만 쓴다.
 export function pickPair(key, leftSites, rightSites) {
+  const ulsan = key === '17'
+  const first = (n) => Number(ulsan && n === 111)
   const [left, right] = [leftSites, rightSites].map((sites) =>
     sites
       .filter(({ state }) => state === 'pass')
       .map(({ n }) => n)
-      .sort((x, y) => x - y),
+      .sort((x, y) => first(y) - first(x) || x - y),
   )
   if (key === '01' && left.includes(7) && right.includes(6)) return [7, 6]
   const pairs = left.flatMap((x) => right.filter((y) => y !== x).map((y) => [x, y]))
-  return pairs[0] ?? null
+  return (ulsan && pairs.find((pair) => !pair.includes(104))) || (pairs[0] ?? null)
 }
 
 function stateOf(left, right, pair) {

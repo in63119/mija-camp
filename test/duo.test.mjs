@@ -161,9 +161,24 @@ test('C3 양팀·한 팀·모름·금지를 구별한다', () => {
 
 test('C3 순서를 바꾸면 번호도 팀을 따라간다', () => {
   const large = team('camper', '8', { vehicle: 'large', length: '5.5' })
-  assert.deepEqual(at('17', tent, large).pair, [101, 104])
-  assert.deepEqual(at('17', large, tent).pair, [104, 101])
-  assert.deepEqual(at('17', large, large).pair, [104, 111])
+  assert.deepEqual(at('17', tent, large).pair, [101, 111])
+  assert.deepEqual(at('17', large, tent).pair, [111, 101])
+})
+
+test('C3 황방산은 111번을 먼저 고르고 104번은 불가피할 때만 쓴다', () => {
+  const large = team('camper', '8', { vehicle: 'large', length: '5.5' })
+  // 두 팀이 모두 대형이면 맞는 자리가 두 곳뿐이다.
+  assert.equal(at('17', large, large).state, 'pair')
+  assert.deepEqual(at('17', large, large).pair, [111, 104])
+  assert.deepEqual(pickPair('17', sites(104), sites(104, 111)), [104, 111])
+  assert.deepEqual(pickPair('17', sites(104), sites(103, 104)), [104, 103])
+  assert.equal(pickPair('17', sites(104), sites(104)), null)
+  // 111번을 상대에게 넘겨 104번을 피할 수 있으면 그렇게 한다.
+  assert.deepEqual(pickPair('17', sites(101, 104, 111), sites(104, 111)), [101, 111])
+  assert.deepEqual(pickPair('17', sites(104, 111), sites(101, 104, 111)), [111, 101])
+  assert.deepEqual(pickPair('17', sites(105, 104, 103), sites(105, 104, 103)), [103, 105])
+  // 다른 시설의 같은 번호에는 적용하지 않는다.
+  assert.deepEqual(pickPair('10', sites(111, 104), sites(111, 104)), [104, 111])
 })
 
 test('C3 같은 번호는 고르지 않고 가능한 다른 조합을 찾는다', () => {

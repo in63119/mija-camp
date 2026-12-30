@@ -47,12 +47,20 @@ function teamCard(team, letter, role, editable = true) {
   </section>`
 }
 
-const share = (url, label, cls, note) => `<div class="duo-share">
+const recap = (team, letter, role) =>
+  `<li>${badge(letter)}<span><b>${role}</b> ${conditions(team).map(esc).join(' · ')}</span></li>`
+
+// 기기에서 연 파일이면 url이 비어 있다.
+const share = (url, label, cls, note, before = '') =>
+  url
+    ? `<div class="duo-share">${before}
+    <p class="duo-fine">복사만으로는 전송되지 않아요. 복사한 링크를 친구에게 직접 보내 주세요.</p>
     ${act('copy', ico('copy') + ' ' + label, cls)}
     <p id="duo-copy-status" class="duo-status" role="status"></p>
-    <textarea id="duo-url" rows="3" readonly hidden aria-label="공유 링크">${esc(url)}</textarea>
+    <textarea id="duo-url" rows="3" readonly hidden aria-label="공유 링크" aria-describedby="duo-copy-status">${esc(url)}</textarea>
     <p class="duo-fine">${note}</p>
   </div>`
+    : '<p class="duo-local">이 기기에 저장된 파일로 열어서 친구에게 보낼 링크를 만들 수 없어요. 웹사이트에서 열면 링크를 복사할 수 있고, 두 팀 결과는 여기서도 볼 수 있어요.</p>'
 
 const sample = () => act('sample', '8kg · 텐트로 미리 보기', 'duo-sample')
 
@@ -75,7 +83,7 @@ function startView({ a, invite, url }) {
         ? act('editB', '우리 팀 조건 넣기 ' + ico('arrow'), 'primary') + sample() + share(url, '초대 링크 복사', 'light', note)
         : share(url, '초대 링크 복사', 'primary', note) + act('editB', '친구 조건 직접 입력') + sample()
     }
-    <p class="duo-later">${ico('reset')} <span>두 팀 결과 링크는 다음 주에 다시 열어 비교할 수 있어요.</span></p>`
+    ${url ? `<p class="duo-later">${ico('reset')} <span>두 팀 결과 링크는 다음 주에 다시 열어 비교할 수 있어요.</span></p>` : ''}`
   return ticket(front, back)
 }
 
@@ -152,6 +160,30 @@ const verdict = (letter, role, { state, reason }) =>
 const verdicts = ({ left, right }, role) =>
   `<ul class="duo-verdicts">${verdict('A', role.A, left)}${verdict('B', role.B, right)}</ul>`
 
+// 한 팀이 이미 제한됐으면 나머지를 확인해도 함께 갈 수 없다.
+const limited = ({ left, right }) => [left.state, right.state].includes('block')
+
+// 자료의 주의 문구를 먼저 쓰고, 거기에 없는 핵심 수칙만 덧붙인다.
+function cautions({ camp, left, right, pair, state }, teams) {
+  const tip = camp.tip ?? ''
+  const list = [tip]
+  const add = (known, text) => known.test(tip) || list.push(text)
+  if (camp.key === '01') add(/목줄|리드줄/, '목줄을 꼭 매고 행동 제한 수칙을 확인하세요.')
+  if (camp.key === '17') {
+    if (state === 'pair' && pair.includes(104))
+      list.unshift(
+        `${pair[0] === 104 ? 'A' : 'B'}팀 104번은 공식 시설표와 배치도가 서로 달라요. 예약하기 전에 운영사에 먼저 확인하세요.`,
+      )
+    else if ([...left.sites, ...right.sites].some((site) => site.n === 104 && site.state === 'pass'))
+      add(/104/, '104번은 공식 시설표와 배치도가 서로 달라 다른 번호를 먼저 골랐어요.')
+    if (teams.some(({ gear }) => gear === 'camper'))
+      add(/차내|차 안|차량 안/, '개인 차량 안에서 반려견과 함께 자도 되는지 운영사에 문의하세요.')
+    add(/입마개/, '목줄은 필수이고 대형견은 입마개도 착용해야 해요.')
+  }
+  const items = list.filter(Boolean).map((text) => `<li>${esc(text)}</li>`)
+  return items.length ? `<ul class="duo-cautions" aria-label="예약 전 주의">${items.join('')}</ul>` : ''
+}
+
 function headline(top, facility, waiting) {
   if (top) return lead('두 팀 자리를 찾았어요!', '같은 캠핑장에서 서로 다른 두 자리가 규정에 맞아요.')
   if (facility)
@@ -161,23 +193,27 @@ function headline(top, facility, waiting) {
   return lead('이 조건에 맞는 두 자리가 없어요', '조건을 고쳐 다시 맞춰보세요.')
 }
 
-function seats({ camp, pair }, role) {
+function seats(match, role, teams) {
+  const { camp, pair } = match
   const number = (letter, n) =>
     `<li class="is-${letter.toLowerCase()}"><span>${badge(letter)} ${role[letter]}</span><strong>${n}<small>번</small></strong></li>`
   const [label, url] = camp.links[2] ?? camp.links[0]
   return `<section class="duo-seats" aria-label="추천하는 두 자리">
     <p class="duo-place"><b>${esc(camp.name)}</b> <span>${esc(camp.label)}</span></p>
-    <ol class="duo-numbers">${number('A', pair[0])}${number('B', pair[1])}</ol>
+    <ol class="duo-numbers${Math.max(...pair) > 99 ? ' is-long' : ''}">${number('A', pair[0])}${number('B', pair[1])}</ol>
+    ${cautions(match, teams)}
     <p class="duo-fine">팀마다 한 자리씩 따로 예약하세요. 번호가 이어져도 옆자리가 아닐 수 있고, 빈자리는 예약처에서 확인해야 해요.</p>
     ${link(camp.key === '01' ? 'NOL에서 날짜 확인' : label, url, 'light duo-book')}
   </section>`
 }
 
-function inquiry({ camp }) {
+function inquiry(match, teams) {
+  const { camp } = match
   const [label, url] = camp.links.find(([text]) => /예약|캠핏/.test(text)) ?? camp.links[0]
   return `<section class="duo-seats is-inquiry" aria-label="문의할 시설 후보">
     <p class="duo-place"><b>${esc(camp.name)}</b> <span>${esc(camp.label)}</span></p>
     <p class="duo-ask">시설 후보 · 두 자리 문의</p>
+    ${cautions(match, teams)}
     <p class="duo-fine">두 팀이 각각 규정에 맞아요. 서로 다른 두 자리를 예약할 수 있는지는 운영사에 확인하세요.</p>
     ${link(label, url, 'light duo-book')}
   </section>`
@@ -195,9 +231,9 @@ function campChange(result, [last, now]) {
   const { before, after } = result
   if (sameCamps(result))
     return after.camps.size
-      ? `두 자리를 찾은 곳은 ${namesOf(after)} ${places(after.camps.size)} 그대로예요.`
-      : '두 주 모두 두 자리를 찾은 시설이 답변에 없었어요.'
-  return `두 자리를 찾은 시설은 ${before.camps.size}곳 → ${after.camps.size}곳이에요. ${last} ${namesOf(before) || '없음'}, ${now} ${namesOf(after) || '없음'}.`
+      ? `두 자리 후보 시설은 ${namesOf(after)} ${places(after.camps.size)} 그대로예요.`
+      : '두 주 모두 두 자리 후보 시설이 답변에 없었어요.'
+  return `두 자리 후보 시설은${before.camps.size}곳 → ${after.camps.size}곳이에요. ${last} ${namesOf(before) || '없음'}, ${now} ${namesOf(after) || '없음'}.`
 }
 
 // 측정하지 않은 주와 후보가 0곳인 주를 구별한다.
@@ -230,12 +266,15 @@ function modelRow(pair, labels) {
 function weekly(data, result) {
   const { weeks, pairs, compared, excluded, before, after } = result
   const labels = weeks.map((week) => shortWeek(week) + ' 주')
-  const changed = pairs.filter(shiftOf)
+  const shifted = Object.entries(shifts).flatMap(([kind, text]) => {
+    const models = pairs.filter((pair) => shiftOf(pair) === kind).map(({ model }) => esc(modelName(model)))
+    return models.length ? `<p>부산 질문에서 후보 ${text}: ${models.join(', ')}</p>` : []
+  })
   const score = compared
     ? `<p class="duo-score"><span><small>${labels[0]}</small><b>${before.count}건</b></span><i aria-hidden="true">→</i><span><small>${labels[1]}</small><b>${after.count}건</b></span></p>
-      <p class="duo-fine">부산 질문에서 두 자리를 찾은 시설이 나온 AI 답변 수</p>
+      <p class="duo-fine">부산 질문에서 두 자리 후보가 나온 AI 답변 수예요. 빈자리 수가 아니에요.</p>
       <p class="duo-camps">${campChange(result, labels)}</p>
-      <p>${changed.length ? `달라진 AI: ${changed.map(({ model }) => esc(modelName(model))).join(', ')}` : '후보 시설이나 순번이 달라진 AI는 없어요.'}</p>`
+      ${shifted.join('') || '<p>부산 질문에서 후보 시설이나 순번이 달라진 AI는 없어요.</p>'}`
     : '<p class="duo-camps">두 주를 비교할 수 있는 답변이 없어요.</p>'
   return `<section class="duo-weekly" aria-labelledby="duo-weekly-title">
     <h4 class="duo-role" id="duo-weekly-title">두 팀 조건으로 본 주간 변화</h4>
@@ -268,29 +307,32 @@ function mention(data, { camp, now }, week) {
 const groups = [
   ['pair', '서로 다른 두 자리 후보', '각 팀에 맞는 번호가 하나씩 있어요. 빈자리는 예약처에서 확인하세요.'],
   ['both', '시설 후보 · 두 자리 문의', '두 팀 모두 규정에 맞지만 자리 번호는 확인하지 못했어요.'],
-  ['check', '확인 필요', '아직 확정할 수 없어요. 한 팀은 제한될 수도 있으니 이유를 확인하세요.'],
+  ['check', '확인 필요', '아직 확정할 수 없어요. 팀별 이유를 확인하세요.'],
   ['single', '한 팀만 가능', '다른 한 팀은 규정에 맞지 않아요.'],
   ['block', '두 팀 모두 제한', '두 팀 모두 현재 조건으로는 이용하기 어려워요.'],
 ]
 
-function campRow(data, match, role, week) {
+function campRow(data, match, role, week, teams) {
   const { camp, pair } = match
   return `<li class="duo-camp" data-camp="${esc(camp.key)}">
     <p class="duo-place"><b>${esc(camp.name)}</b> <span>${esc(camp.label)}</span></p>
     ${pair && match.state === 'pair' ? `<p class="duo-pick-text">A ${pair[0]}번 · B ${pair[1]}번</p>` : ''}
     ${verdicts(match, role)}
+    ${cautions(match, teams)}
     <p class="duo-fine">${mention(data, match, week)}</p>
     <p class="duo-links">${link('질문 GenRank 원문', source(camp.slug))}${camp.links.map(([label, url]) => link(label, url)).join('')}</p>
     <p class="duo-fine">시설 수칙 ${esc(camp.checked.replaceAll('-', '.'))} 확인</p>
   </li>`
 }
 
-function rules(data, matches, role, week) {
+function rules(data, matches, role, week, teams) {
   const list = groups.map(([state, title, note]) => {
     const found = matches.filter((match) => match.state === state)
     if (!found.length) return ''
+    const stuck = state === 'check' ? found.filter(limited).length : 0
+    const mixed = stuck ? ` 이 중 ${stuck}곳은 이미 한 팀이 제한되어 함께 갈 수 없어요.` : ''
     return `<details class="duo-more duo-group" data-state="${state}"><summary id="duo-group-${state}"><span>${title} <b>${found.length}곳</b></span>${ico('down')}</summary>
-      <p>${note}</p><ul class="duo-camplist">${found.map((match) => campRow(data, match, role, week)).join('')}</ul></details>`
+      <p>${note}${mixed}</p><ul class="duo-camplist">${found.map((match) => campRow(data, match, role, week, teams)).join('')}</ul></details>`
   })
   return `<section class="duo-rules" aria-labelledby="duo-rules-title"><h4 class="duo-role" id="duo-rules-title">캠핑장 ${matches.length}곳 규정과 근거</h4>${list.join('')}</section>`
 }
@@ -303,25 +345,26 @@ function resultView({ data, a, b, invite, returned, url }) {
   const top = first('pair')
   const facility = top ? null : first('both')
   const port = matches.find(({ camp }) => camp.key === '01')
-  const waiting = matches.filter(({ state }) => state === 'check').length
+  const waiting = matches.filter((match) => match.state === 'check' && !limited(match)).length
   const intro = headline(top, facility, waiting)
   const place =
-    (top ? seats(top, role) : facility ? inquiry(facility) : '') +
+    (top ? seats(top, role, [a, b]) : facility ? inquiry(facility, [a, b]) : '') +
     (port && port.state !== 'pair' ? portIssue(port, a, b, role) : '')
   const teams = `<div class="duo-teams">${teamCard(a, 'A', role.A)}${teamCard(b, 'B', role.B)}</div>`
   const reply = `${share(
     url,
     invite ? '친구에게 답장할 링크 복사' : '두 팀 결과 링크 복사',
     'primary',
-    '두 팀 카드에 적힌 조건이 모두 담겨요. 이름은 빼지만, 링크를 가진 사람은 조건을 볼 수 있어요.',
+    '이름은 담지 않지만, 링크를 가진 사람은 위 조건을 볼 수 있어요.',
+    `<p class="duo-fine"><b>링크에 담기는 조건</b></p><ul class="duo-recap">${recap(a, 'A', role.A)}${recap(b, 'B', role.B)}</ul>`,
   )}
-    <p class="duo-later">${ico('reset')} <span>같은 링크를 다음 주에 열면 두 팀 조건으로 다시 비교해요. 조건을 고쳤다면 새 링크를 보내 주세요.</span></p>`
+    ${url ? `<p class="duo-later">${ico('reset')} <span>다음 주에 같은 링크를 다시 열면 두 팀 조건으로 새로 비교해요. 조건을 고쳤다면 새 링크를 보내 주세요.</span></p>` : ''}`
   const change = weekly(data, result)
   const again = invite || returned ? act('restart', '내 조건으로 새 초대장 만들기') : ''
   const body = returned
     ? ticket(art('is-slim') + intro + teams + change, place + reply + again)
     : ticket(art() + intro + place + reply, teams + change + again)
-  return body + rules(data, matches, role, result.weeks[1])
+  return body + rules(data, matches, role, result.weeks[1], [a, b])
 }
 
 const views = { start: startView, editA: editView, editB: editView, result: resultView, broken: brokenView }
@@ -329,8 +372,9 @@ const views = { start: startView, editA: editView, editB: editView, result: resu
 export function duoView(state) {
   const { data, stage, returned } = state
   const known = views[stage] ? stage : 'broken'
+  // 자료 상태는 평소 CSS로 맨 아래에 보이고, 적용하거나 다시 확인할 때만 맨 위로 온다.
   return `<div class="duo${known === 'result' && returned ? ' is-returned' : ''}" data-stage="${known}">
-    ${views[known](state)}
     <div id="duo-live" class="duo-live"><p>저장된 자료예요. 가장 최근 측정은 ${esc(shortWeek(data.weeks[0]))} 주예요.</p></div>
+    ${views[known](state)}
   </div>`
 }
