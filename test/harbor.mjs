@@ -1,3 +1,4 @@
+// 단독 자리 찾기 화면에 직접 진입해 기존 첫 화면의 터치·스크롤 기준을 그대로 검사한다.
 // 로컬 정적 페이지에서 실제 터치, 키보드와 브라우저가 그리는 빛을 검사한다.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -66,7 +67,7 @@ try {
       assert.equal((await lights(s)).filter(Boolean).length, 0)
       assert.equal(await el(s).evaluate((root) => root.getAnimations({ subtree: true }).length), 0)
     }
-    await p.goto(url)
+    await p.goto(url + '#solo')
     if (mode === 'still') await el('[data-do="motion"]').click()
     const before = await lights(preview)
     assert.equal(before.length, 24)
@@ -168,7 +169,7 @@ try {
       outgoing.push(r.request().url())
       return r.abort()
     })
-    await p.goto(url)
+    await p.goto(url + '#solo')
     const l = (selector) => p.locator(selector)
     const bounds = (selector) => l(selector).boundingBox()
     const { x, y, width: w, height: h } = await bounds('.switch-act')
@@ -247,7 +248,7 @@ try {
       external.push(r.request().url())
       return r.abort()
     })
-    await p.goto(url)
+    await p.goto(url + '#solo')
     if (saved) {
       await p.locator('header [data-do="profile"]').click()
       await p.fill('#name0', '긴이름을가진반려견미자야')

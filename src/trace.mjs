@@ -2,6 +2,7 @@
 import seed from '../data/answers.json' with { type: 'json' }
 import camps from '../data/camps.json' with { type: 'json' }
 import { availability, firstShifts } from './availability.mjs'
+import { boundary } from './boundary.mjs'
 import { personal } from './personal.mjs'
 import { evaluate } from './rules.mjs'
 import { gpt, initial, modelName, source } from './view.mjs'
@@ -27,4 +28,11 @@ console.log('부산 · 11kg 한 마리 · 캠핑카', { answered, first, total, 
 for (const { row, from, to } of firstShifts(data, exampleProfile(dog, '8'), exampleProfile(dog, '8.1'))) {
   console.log('부산항 제외 · 텐트', row.week, modelName(row.model),
     '8kg', from.place.rank, from.camp.name, '→ 8.1kg', to.place.rank, to.camp.name)
+}
+
+for (const kg of ['14.9','15.0','14.9']) {
+  const { pair, combinations, found, unknown, none, missing } = boundary(data, kg)
+  console.log('두 팀 · 미자 캠핑카 + 친구 텐트', kg + 'kg', {
+    부산항_두_번호: pair, 규정상_배정: combinations, 후보_답변: found, 확인_필요: unknown, 후보_없음: none, 자료_부족: missing
+  })
 }

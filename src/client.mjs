@@ -1,3 +1,4 @@
+import { startTrail, trailMotion } from './trail.mjs'
 import { alternatives, digest, newsCard } from './arrival.mjs'
 import { availability, exampleWeights, harborState, routeCard, routeTarget, soldoutBody, soldoutCard } from './availability.mjs'
 import { catalogSection, frame, leads, openView } from './catalog.mjs'
@@ -67,7 +68,12 @@ const dialog = $('modal'),
   panel = $('panel')
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 let still = false
+const refreshTrail = startTrail(data, () => {
+  still = !still
+  motion()
+}, () => soloHome(true))
 function motion() {
+  trailMotion(still)
   document.documentElement.classList.toggle('still', still)
   const toggle = document.querySelector('.control [data-do=motion]')
   if (!toggle) return
@@ -237,6 +243,13 @@ function redraw({ focus = false, step = false, arrive = false, quiet = false } =
     id = active?.id
   const nearOpen = document.querySelector('.near')?.open
   $('mast').innerHTML = nav(profile, data.camps.length)
+  const soloLink = document.querySelector('#trail a[href="#solo"]')
+  if (soloLink) {
+    const standard = !namesOf(profile).some(Boolean) && profile.gear === 'camper' &&
+      profile.weights.length === 1 && profile.weights[0] === '11' &&
+      profile.vehicle === 'unknown' && !profile.length && !profile.height && data.home.id
+    soloLink.textContent = standard ? '미자 혼자 8번 → 7번' : '내 조건으로 자리 찾기'
+  }
   document.querySelector('main').innerHTML = frame(
     data,
     view,
@@ -300,6 +313,12 @@ function change(args, focus = true, number = null, from = null) {
   pitch = number ?? firstPitch(view.focus)
   redraw({ focus })
 }
+function soloHome(fromTrail) {
+  if (refreshTrail && location.hash !== '#solo') location.hash = 'solo'
+  change(data.home)
+  if (fromTrail) (document.querySelector('.to-seven') ?? $('right')).focus({ preventScroll: true })
+  if (!leads(data)) window.scrollTo(0, 0)
+}
 const onHomePage = () => JSON.stringify(data.route) === JSON.stringify(data.home)
 // 목차·질문·시설 안내를 지금 자료로 맞춘다. 시설이 답변에서 사라지거나 돌아오면 위치도 옮긴다.
 function drawCatalog() {
@@ -330,6 +349,7 @@ function replaceData({ weeks, answers, captured }, auto) {
   const home = onHomePage()
   const latest = data.weeks[0]
   Object.assign(data, { weeks, answers, captured })
+  refreshTrail?.()
   const move = (route) => relocate(data, latest, route)
   data.home = homeRoute(data)
   // 시설 주소는 답변에서 사라져도 그 시설의 ID를 지킨다.
@@ -595,8 +615,18 @@ dialog.addEventListener('cancel', () => {
 })
 // 레이아웃이 바뀐 뒤 같은 지점을 다시 터치할 때만 새 링크를 보호한다.
 // 다른 위치를 누르거나 키보드로 새 링크를 선택한 경우에는 기다리지 않는다.
+const arrivalMs = 650
+// 첫 화면 아래에서 7번을 누르면 예약 링크가 손가락 밑으로 올라올 수 있다.
+// 모바일 브라우저의 근처 링크로 좌표를 보정한 click보다 먼저, 같은 곳의 재탭만 취소한다.
+document.addEventListener('touchend', (event) => {
+  const last = notebookTap
+  if (!last?.arrival || !event.cancelable || event.touches.length || event.changedTouches.length !== 1) return
+  const point = event.changedTouches[0]
+  if (event.timeStamp - last.time < arrivalMs && Math.hypot(point.clientX - last.x, point.clientY - last.y) <= 8)
+    event.preventDefault()
+}, {capture:true, passive:false})
 const tapLimit = (previous, e) =>
-  previous.arrival && e.target.closest('.near-jump,.booking a') ? 650 : repeatMs
+  previous.arrival && e.target.closest('.near-jump,.booking a') ? arrivalMs : repeatMs
 const repeats = (previous, e, type) =>
   previous &&
   previous.type === type &&
@@ -652,13 +682,13 @@ document.addEventListener(
     }
     const edges = dialog.open && tapEdges[overlay]
     const boundary =
-      e.target.closest('[data-do="duo"],[data-duo],[data-do="live-apply"],[data-do="live-show"],[data-do="history"],[data-do="notes"],[data-do="personal"],[data-do="news"],[data-do^="near-"],[data-do^="route-"],[data-do^="soldout-"],.soldout button,#soldout-title,#near-title,.near-jump,.soldout-jump,.night-switch summary,.ticket-foot summary,.opening-ticket,.to-seven') ||
+      e.target.closest('#trail a[href="#solo"],[data-do="trail-duo"],[data-do="duo"],[data-duo],[data-do="live-apply"],[data-do="live-show"],[data-do="history"],[data-do="notes"],[data-do="personal"],[data-do="news"],[data-do^="near-"],[data-do^="route-"],[data-do^="soldout-"],.soldout button,#soldout-title,#near-title,.near-jump,.soldout-jump,.night-switch summary,.ticket-foot summary,.opening-ticket,.to-seven') ||
       (edges && (e.target === dialog || e.target.closest(edges)))
     // 버튼을 누른 자리에 예약 링크가 나타나거나, 새 탭 링크를 두 번 누를 수 있다.
     // 이때는 같은 자리의 링크만 막는다.
     const linksOnly = !boundary && (e.target === dialog || e.target.closest('button,a[target="_blank"]'))
     if (boundary || linksOnly) {
-      const go = e.target.closest('.to-seven,.ticket-foot summary,.go-place,.other-go,.soldout-go,.spare-pitches button,.weight-preview,.near-go,.route-go,.near-return,.near-jump,.live-top')
+      const go = e.target.closest('#trail a[href="#solo"],.to-seven,.ticket-foot summary,.go-place,.other-go,.soldout-go,.spare-pitches button,.weight-preview,.near-go,.route-go,.near-return,.near-jump,.live-top')
       notebookTap = tapOf(e, Boolean(linksOnly), Boolean(go))
     }
   },
@@ -1092,7 +1122,7 @@ document.addEventListener('keydown', (e) => {
     e.key === 'Enter' &&
     e.repeat &&
     e.target.closest(
-      '.skip,.opening-ticket,.night-switch summary,.ticket-foot summary,.crossing button,.time-trip,.booklet button,[data-do=dismiss],.personal-open,.news-open,.personal button,.personal summary,.personal-return button,.near summary,.near button,.routes button,.soldout summary,.soldout button,.near-back button,[data-do^="live-"],[data-do=duo],[data-duo],#duo-form,.duo summary,#settings,a[target="_blank"]',
+      '#trail button,#trail summary,#trail a,.skip,.opening-ticket,.night-switch summary,.ticket-foot summary,.crossing button,.time-trip,.booklet button,[data-do=dismiss],.personal-open,.news-open,.personal button,.personal summary,.personal-return button,.near summary,.near button,.routes button,.soldout summary,.soldout button,.near-back button,[data-do^="live-"],[data-do=duo],[data-duo],#duo-form,.duo summary,#settings,a[target="_blank"]',
     )
   )
     e.preventDefault()
@@ -1143,12 +1173,12 @@ document.addEventListener('click', (e) => {
       motion()
       break
     case 'home':
-      change(data.home)
-      if (!leads(data)) window.scrollTo(0, 0) // 안내가 위에 있으면 판정 화면에 머문다
+      soloHome(false)
       break
     case 'dismiss':
       dialog.close()
       break
+    case 'trail-duo':
     case 'duo':
       duo?.begin(target)
       break
@@ -1378,7 +1408,8 @@ window.addEventListener('pageshow', (e) => {
     modalEpoch++
     mine = null
     resume = false
-    dialog.close()
+    if (duo?.keepResult()) duo.clearCopy()
+    else dialog.close()
     const known = memory.raw
     const followed = consent
     const now = recall()

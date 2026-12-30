@@ -44,11 +44,13 @@
  <path d="M0 206Q116 173 220 189T552 182Q645 165 720 193V236H0Z" fill="#235750"/>
  <ellipse cx="361" cy="205" rx="267" ry="23" fill="#315f51"/>
  <ellipse cx="360" cy="204" rx="219" ry="23" fill="url(#duo-ember)"/>
+ <!--strand-->
  <path d="M-10 1Q136 82 277-12M515-10Q617 70 735 0" fill="none" stroke="#182f38" stroke-width="4"/>
  <g class="duo-lights">
   <use href="#duo-bulb" x="24" y="17"/><use href="#duo-bulb" x="71" y="32"/><use href="#duo-bulb" x="118" y="38"/><use href="#duo-bulb" x="166" y="36"/><use href="#duo-bulb" x="210" y="24"/><use href="#duo-bulb" x="251" y="4"/>
   <use href="#duo-bulb" x="543" y="9"/><use href="#duo-bulb" x="586" y="26"/><use href="#duo-bulb" x="633" y="32"/><use href="#duo-bulb" x="678" y="25"/><use href="#duo-bulb" x="718" y="10"/>
  </g>
+ <!--/strand-->
  <!-- canvas ridge tents and campsite details -->
  <g stroke="#253733" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">
   <g transform="translate(42 83)">
@@ -78,9 +80,9 @@
  <ellipse cx="468" cy="202" rx="69" ry="8" fill="#1b3531" opacity=".56"/>
  <g transform="translate(165 86) scale(1.22)"><!--mija--></g>
  <g transform="translate(405 76)" stroke="#49382b" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.2">
-  <path fill="#fff0ca" d="M95 84C134 92 112 53 145 58Q132 68 147 77C156 86 143 107 116 105L97 102Z"/>
+  <g class="friend-tail"><path fill="#fff0ca" d="M95 84C134 92 112 53 145 58Q132 68 147 77C156 86 143 107 116 105L97 102Z"/>
   <path fill="#c98342" d="M121 96Q141 91 142 80Q150 101 121 100Z" stroke="none"/>
-  <path fill="#e9b06f" d="M32 83Q65 55 99 72Q126 79 118 115L118 124H97L91 107H54L50 125H30Z"/>
+  </g><path fill="#e9b06f" d="M32 83Q65 55 99 72Q126 79 118 115L118 124H97L91 107H54L50 125H30Z"/>
   <path fill="#fff0d2" d="M54 69Q83 64 98 77Q115 82 112 100Q110 106 104 110L108 121Q108 129 95 127H84Q80 121 84 115L85 107 60 110 57 124Q53 130 36 127L33 116Q12 111 24 87Z"/>
   <path fill="#fffcdf" d="M71 79Q98 82 104 92Q93 112 73 104Z" stroke="none"/>
   <path fill="#139388" d="M24 73 51 106 80 79 94 67 85 62 73 63Z"/>
@@ -90,10 +92,10 @@
    <path fill="#df9849" stroke="none" d="M10 40Q7 25 18 10Q22 3 39 22Q45 20 49 22Q44 36 45 52Q39 63 25 60Q15 51 10 40"/>
    <path fill="#f8a590" stroke-width="2" d="M16 32Q15 22 22 15L31 27M63 24 75 12Q81 17 79 34"/>
    <path fill="#fff6d6" stroke="none" d="M8 58Q15 53 23 61Q40 43 54 59Q77 45 86 55Q83 80 52 82Q19 86 8 58"/>
-   <path d="M17 48q4-10 11-2m26-1q8-9 14 2" fill="none" stroke-width="4"/>
+   <g class="friend-happy"><path d="M17 48q4-10 11-2m26-1q8-9 14 2" fill="none" stroke-width="4"/>
    <path fill="#f58d77" d="M29 65Q36 72 50 65Q48 82 36 77Q30 75 29 65Z"/>
    <path d="M39 58Q39 70 24 64M39 58Q44 69 54 62" fill="none"/>
-   <path fill="#3c3125" d="M33 54Q37 51 46 53Q47 58 39 60Q32 58 33 54Z"/>
+   </g><!--puzzled--><path fill="#3c3125" d="M33 54Q37 51 46 53Q47 58 39 60Q32 58 33 54Z"/>
    <path d="M12 56l8 1m45-2h7" stroke="#f2a077" stroke-width="5"/>
   </g>
   <path d="M45 120v5m46-4v4M99 120v5" stroke-width="2.2"/>
@@ -112,7 +114,7 @@
  <g stroke-linecap="round" fill="none" stroke="#fcba57" stroke-width="4">
   <path d="M344 151l1 3m26-19-2 4m-15-25 2 4m30 31-1 2"/>
  </g>
- <g fill="#ffcf73"><path d="M357 103Q327 81 343 76Q350 73 357 83Q364 72 371 77Q383 84 357 103"/></g>
+ <!--pause--><g class="friend-heart" fill="#ffcf73"><path d="M357 103Q327 81 343 76Q350 73 357 83Q364 72 371 77Q383 84 357 103"/></g>
  <g fill="#173f38"><path d="M0 207Q36 191 54 213Q89 202 103 222Q157 205 180 236H0ZM481 236Q501 213 533 222Q563 192 617 209Q663 184 720 202V236Z"/></g>
  <g fill="#f5a44a"><circle cx="34" cy="218" r="6"/><circle cx="153" cy="226" r="4"/><circle cx="620" cy="221" r="6"/><circle cx="667" cy="202" r="4"/></g>
  <path d="m77 222-10-11m11 11 4-15m492 18 8-11m-10 10-6-15m122 4 5-13" stroke="#649778" stroke-linecap="round" fill="none" stroke-width="4"/>

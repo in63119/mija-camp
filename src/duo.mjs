@@ -77,14 +77,20 @@ function stateOf(left, right, pair) {
   return left.sites.length || right.sites.length ? 'check' : 'both'
 }
 
+// 화면에 순번과 이름을 그대로 보이므로 셋 중 하나라도 없으면 읽을 수 없는 장소다.
+const isPlace = (place) =>
+  [place?.id, place?.name].every((text) => typeof text === 'string' && text.trim() !== '') &&
+  Number.isSafeInteger(place.rank) &&
+  place.rank > 0
+
 // 같은 질문·주·서비스의 행이 겹치면 어느 쪽이 맞는지 알 수 없어 모두 비운다.
-// 근거 보기가 쓰는 배열 순번은 유지한다.
+// 읽을 수 없는 장소가 섞인 답변도 비운다. 근거 보기가 쓰는 배열 순번은 유지한다.
 function reliable(answers) {
   const keyOf = (row) => JSON.stringify([row?.slug, row?.week, row?.model])
   const counts = new Map()
   for (const row of answers) counts.set(keyOf(row), (counts.get(keyOf(row)) ?? 0) + 1)
   const readable = ({ status, places }) =>
-    status !== 'ok' || (Array.isArray(places) && places.every((p) => p !== null && typeof p === 'object'))
+    status !== 'ok' || (Array.isArray(places) && places.every(isPlace))
   return answers.map((row) =>
     row?.model && counts.get(keyOf(row)) === 1 && readable(row) ? row : {},
   )
@@ -117,10 +123,11 @@ export const limited = ({ left, right }) => [left.state, right.state].includes('
 // 서로 다른 번호까지 확인한 시설만 주간 비교의 후보로 센다.
 const verdictOf = (match) => (limited(match) ? 'block' : match.state === 'pair' ? 'pass' : 'check')
 
-export function busanWeeks(data, matches) {
+// 부산 답변 전체를 두 팀 기준으로 다시 판정한 행. 주를 거르지 않는다.
+export function teamRows(data, matches) {
   const verdicts = new Map(matches.map((match) => [match.camp.key, verdictOf(match)]))
   const { rows } = personal({ ...data, answers: reliable(data.answers) }, null)
-  const judged = rows.map((entry) => {
+  return rows.map((entry) => {
     const items = entry.items.map((item) => ({
       ...item,
       verdict: { state: verdicts.get(item.camp?.key) ?? 'check' },
@@ -136,5 +143,6 @@ export function busanWeeks(data, matches) {
           : 'none'
     return { ...entry, items, matches: found, state }
   })
-  return compareWeeks(data, judged)
 }
+
+export const busanWeeks = (data, matches) => compareWeeks(data, teamRows(data, matches))

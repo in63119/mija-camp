@@ -20,8 +20,9 @@ const roles = (invite) =>
 const act = (name, text, cls = 'light', label = '') =>
   `<button type="button" class="${cls}" data-duo="${name}"${label ? ` aria-label="${esc(label)}"` : ''}>${text}</button>`
 const badge = (letter) => `<span class="duo-badge is-${letter.toLowerCase()}">${letter}</span>`
-const lead = (title, text) =>
-  `<div class="duo-lead"><h3 class="duo-title">${title}</h3><p>${text}</p></div>`
+// is-brief: 낮은 화면에서는 설명을 읽기 도구에만 남긴다.
+const lead = (title, text, cls = '') =>
+  `<div class="duo-lead${cls && ' ' + cls}"><h3 class="duo-title">${title}</h3><p>${text}</p></div>`
 
 // 링크에 담기는 값은 빠짐없이 보여 준다.
 function conditions({ weights, gear, vehicle, height, length }) {
@@ -51,15 +52,76 @@ const recap = (team, letter, role) =>
   `<li>${badge(letter)}<span><b>${role}</b> ${conditions(team).map(esc).join(' · ')}</span></li>`
 
 // 기기에서 연 파일이면 url이 비어 있다.
-const share = (url, label, cls, note, before = '') =>
+const share = (url, label, cls, { before = '', after = '' }) =>
   url
     ? `<div class="duo-share">${before}
-    <p class="duo-fine">복사한 링크를 친구에게 보내 주세요. ${note}</p>
     ${act('copy', ico('copy') + ' ' + label, cls)}
     <p id="duo-copy-status" class="duo-status" role="status"></p>
     <textarea id="duo-url" rows="3" readonly hidden aria-label="공유 링크" aria-describedby="duo-copy-status">${esc(url)}</textarea>
+    ${after}
   </div>`
     : '<p class="duo-local">이 기기에 저장된 파일로 열어서 친구에게 보낼 링크를 만들 수 없어요. 웹사이트에서 열면 링크를 복사할 수 있고, 두 팀 결과는 여기서도 볼 수 있어요.</p>'
+const shareNote = (text) => `<p class="duo-fine">복사한 링크를 친구에게 보내 주세요. ${text}</p>`
+
+// 링크와 같은 조건으로 쓴 문구. 이름은 받지 않는다.
+function inviteText(a, url) {
+  return [
+    '우리 강아지들이랑 같이 캠핑 갈래요?',
+    conditions(a).join(' · '),
+    '이 링크에 강아지 체중과 장비를 넣고, 우리 두 팀이 갈 수 있는 자리를 답장으로 알려 주세요.',
+    url,
+  ].join('\n')
+}
+function replyText({ a, b, invite, top, facility, waiting, url }) {
+  const [first, second] = invite ? ['초대한 팀', '초대받은 팀'] : ['먼저 고른 팀', '같이 갈 팀']
+  const found = top
+    ? `${top.camp.name}에서 A ${top.pair[0]}번, B ${top.pair[1]}번이 규정에 맞아요. 빈자리는 예약처에서 확인해 주세요.${
+        top.camp.key === '17' && top.pair.includes(104) ? ' 104번은 공식 자료끼리 달라 운영사에 먼저 문의해야 해요.' : ''
+      }`
+    : facility
+      ? `${facility.camp.name}은 두 팀 모두 규정에 맞지만 자리 번호는 확인하지 못했어요. 두 자리가 있는지 문의해야 해요.`
+      : waiting
+        ? `아직 두 자리를 확정하지 못했어요. 확인이 더 필요한 캠핑장이 ${waiting}곳 있어요.`
+        : '이 조건에 맞는 두 자리가 없어요. 조건을 고쳐 다시 맞춰봐요.'
+  return [
+    '우리 두 팀이 함께 갈 자리를 찾아봤어요.',
+    `A ${first} · ${conditions(a).join(' · ')}`,
+    `B ${second} · ${conditions(b).join(' · ')}`,
+    found,
+    url,
+  ].join('\n')
+}
+const message = (name, text, hint) => `<details id="duo-message-box" class="duo-more">
+    <summary id="duo-message-more"><span>${name} 미리보기</span>${ico('down')}</summary>
+    <div class="duo-more-body">
+      <p class="duo-fine">${hint}</p>
+      <textarea id="duo-message" rows="7" readonly aria-label="${name}" aria-describedby="duo-message-status">${esc(text)}</textarea>
+      ${act('copy-message', ico('copy') + ' 문구 복사')}
+      <p id="duo-message-status" class="duo-status" role="status"></p>
+    </div>
+  </details>`
+
+// 한국 시각으로 내일. 고르는 창의 안내일 뿐이고, 만들 수 있는지는 reminder()가 정한다.
+const tomorrow = () => new Date(Date.now() + 33 * 36e5).toISOString().slice(0, 10)
+const remind = (url) => `<details id="duo-remind" class="duo-more">
+    <summary id="duo-remind-more"><span>캠핑 전날 다시 확인</span>${ico('down')}</summary>
+    <div class="duo-more-body">${
+      url
+        ? `<p>전날 오전 9시(한국 시각)에 이 결과를 다시 여는 일정 파일을 만들어요.</p>
+      <div class="duo-field"><label for="duo-date">캠핑 시작일</label>
+        <input id="duo-date" type="date" min="${tomorrow()}" max="9999-12-31" autocomplete="off" aria-describedby="duo-remind-error"></div>
+      <p id="duo-remind-error" class="duo-remind-error" role="alert"></p>
+      ${act('remind', ico('download') + ' 일정 파일(.ics) 받기')}
+      <p id="duo-remind-status" class="duo-status" role="status"></p>
+      <ul class="duo-notes">
+        <li>전날 오전 9시가 지났다면 10분 뒤부터 가장 가까운 5분 단위 시각으로 잡아요.</li>
+        <li>받은 파일을 열어 캘린더에 직접 추가하세요. 자동으로 등록되거나 자리가 예약되지는 않아요. 알림은 캘린더 앱 설정에 따라 울리지 않을 수 있어요.</li>
+        <li>파일에는 날짜와 두 팀 조건이 담긴 링크가 들어가요. 이름은 없지만, 공유 캘린더에 넣으면 다른 사람도 볼 수 있어요.</li>
+        <li>날짜나 조건을 바꿨다면 전에 추가한 일정은 직접 지워 주세요.</li>
+      </ul>`
+        : '<p class="duo-remind-error">이 기기에 저장된 파일로 열어서 일정을 만들 수 없어요. 웹사이트에서 열어 주세요.</p>'
+    }</div>
+  </details>`
 
 const sample = () => act('sample', '8kg · 텐트로 미리 보기', 'duo-sample')
 
@@ -74,13 +136,16 @@ function startView({ a, invite, url }) {
       ? lead('친구가 캠핑에 초대했어요', '우리 팀 조건만 넣으면 함께 갈 자리를 찾아요.')
       : lead('같은 캠핑장, 각자 한 자리', '두 팀 조건에 모두 맞는 캠핑장과 자리를 찾아요.')) +
     teamCard(a, 'A', role.A)
-  const note = `링크를 가진 사람은 ${role.A} 조건을 볼 수 있어요. 이름은 담지 않아요.`
+  const note = { before: shareNote(`링크를 가진 사람은 ${role.A} 조건을 볼 수 있어요. 이름은 담지 않아요.`) }
+  const words = url && !invite
+    ? message('초대 문구', inviteText(a, url), '링크와 같은 조건이에요. 보내기 전에 우리 팀 조건이 맞는지 확인하세요.')
+    : ''
   const back = `<div class="duo-next">${badge('B')}<div><h4 class="duo-role">${role.B}</h4>
       <p>${invite ? '체중과 장비를 알려 주세요.' : '링크를 받은 친구가 자기 조건을 넣어요.'}</p></div></div>
     ${
       invite
         ? act('editB', '우리 팀 조건 넣기 ' + ico('arrow'), 'primary') + sample() + share(url, '초대 링크 복사', 'light', note)
-        : share(url, '초대 링크 복사', 'primary', note) + act('editB', '친구 조건 직접 입력') + sample()
+        : share(url, '초대 링크 복사', 'primary', note) + words + act('editB', '친구 조건 직접 입력') + sample()
     }
     ${url ? `<p class="duo-later">${ico('reset')} <span>두 팀 결과 링크는 다음 주에 다시 열어 비교할 수 있어요.</span></p>` : ''}`
   return ticket(front, back)
@@ -131,7 +196,7 @@ function editView({ a, b, stage, draft, invite }) {
   const arrival = invite && letter === 'B' && !b
   const team = other === 'A' ? a : b
   const intro = arrival
-    ? lead('친구가 캠핑에 초대했어요', '우리 팀 조건만 넣으면 함께 갈 자리를 찾아요.')
+    ? lead('친구가 캠핑에 초대했어요', '우리 팀 조건만 넣으면 함께 갈 자리를 찾아요.', 'is-brief')
     : lead(
         `${role[letter]} 조건 ${letter === 'A' || b ? '고치기' : '넣기'}`,
         letter === 'A' || b
@@ -181,7 +246,7 @@ function cautions({ camp, left, right, pair, state }, teams) {
 }
 
 function headline(top, facility, waiting) {
-  if (top) return lead('두 팀 자리를 찾았어요!', '같은 캠핑장에서 서로 다른 두 자리가 규정에 맞아요.')
+  if (top) return lead('두 팀 자리를 찾았어요!', '같은 캠핑장에서 서로 다른 두 자리가 규정에 맞아요.', 'is-brief')
   if (facility)
     return lead('두 팀 모두 규정에 맞는 곳이 있어요', '자리 번호는 확인하지 못했어요. 두 자리가 있는지 문의하세요.')
   if (waiting)
@@ -189,23 +254,33 @@ function headline(top, facility, waiting) {
   return lead('이 조건에 맞는 두 자리가 없어요', '조건을 고쳐 다시 맞춰보세요.')
 }
 
-function seats(match, role, teams) {
+// [번호 상자, 답장 버튼 뒤에 둘 예약 안내]
+function seats(match, role, teams, returned) {
   const { camp, pair } = match
   const number = (letter, n) =>
     `<li class="is-${letter.toLowerCase()}"><span>${badge(letter)} ${role[letter]}</span><strong>${n}<small>번</small></strong></li>`
   const [label, url] = camp.links[2] ?? camp.links[0]
-  // 부산항의 자세한 주의는 아래 캠핑장 목록에 있다. 첫 화면에 답장 버튼이 보이도록 줄인다.
-  const notice =
-    camp.key === '01'
-      ? '<p class="duo-fine">한 자리씩 따로 예약하세요. 두 번호가 붙어 있는지와 빈자리는 예약처에서 확인하세요.</p>'
-      : `${cautions(match, teams)}
-    <p class="duo-fine">팀마다 한 자리씩 따로 예약하세요. 번호가 이어져도 옆자리가 아닐 수 있고, 빈자리는 예약처에서 확인해야 해요.</p>`
-  return `<section class="duo-seats" aria-label="추천하는 두 자리">
+  const port = camp.key === '01'
+  const book = link(port ? 'NOL에서 날짜 확인' : label, url, (returned ? 'primary' : 'light') + ' duo-book')
+  // 부산항의 자세한 주의는 아래 캠핑장 목록에 있다. 새 결과는 답장, 돌아온 결과는 예약 버튼이 번호 바로 뒤에 온다.
+  const brief =
+    '<p class="duo-fine">규정에 맞는 번호예요. 한 자리씩 따로 예약하세요. 두 번호가 붙어 있는지와 빈자리는 예약처에서 확인하세요.</p>'
+  // 다른 시설은 주의를 먼저 읽고 예약하게 한다.
+  const inside = port
+    ? returned
+      ? book + brief
+      : ''
+    : `${cautions(match, teams)}
+    <p class="duo-fine">팀마다 한 자리씩 따로 예약하세요. 번호가 이어져도 옆자리가 아닐 수 있고, 빈자리는 예약처에서 확인해야 해요.</p>
+    ${book}`
+  return [
+    `<section class="duo-seats" aria-label="추천하는 두 자리">
     <p class="duo-place"><b>${esc(camp.name)}</b> <span>${esc(camp.label)}</span></p>
     <ol class="duo-numbers${Math.max(...pair) > 99 ? ' is-long' : ''}">${number('A', pair[0])}${number('B', pair[1])}</ol>
-    ${notice}
-    ${link(camp.key === '01' ? 'NOL에서 날짜 확인' : label, url, 'light duo-book')}
-  </section>`
+    ${inside}
+  </section>`,
+    port && !returned ? `<div class="duo-booking">${brief}${book}</div>` : '',
+  ]
 }
 
 function inquiry(match, teams) {
@@ -283,6 +358,8 @@ function weekly(data, result) {
   return `<section class="duo-weekly" aria-labelledby="duo-weekly-title">
     <h4 class="duo-role" id="duo-weekly-title" tabindex="-1">두 팀 조건으로 본 주간 변화</h4>
     ${score}
+    ${link('부산 질문 최신 원문 · GenRank', source(busan) + '#model-answers', 'duo-source')}
+    <p class="duo-fine">원문은 최신 회차로 열려요. 지난 회차의 답변 화면은 아니에요.</p>
     <details class="duo-more"><summary id="duo-weekly-more"><span>AI별 근거${excluded ? ` · 비교 제외 ${excluded}개` : ''}</span>${ico('down')}</summary>
       <p class="duo-fine">측정 시작일 ${esc(weeks[0])}, ${esc(weeks[1])}. 같은 AI끼리 ${compared}쌍을 비교했어요. 두 주 모두 현재 확인한 수칙을 적용했고, 순번은 답변에서 추출한 순서예요.</p>
       ${refreshStatus(data)}
@@ -343,7 +420,7 @@ function rules(data, matches, role, week, teams) {
   return `<section class="duo-rules" aria-labelledby="duo-rules-title"><h4 class="duo-role" id="duo-rules-title">캠핑장 ${matches.length}곳 규정과 근거</h4>${list.join('')}</section>`
 }
 
-function resultView({ data, a, b, invite, returned, url }) {
+function resultView({ data, a, b, invite, returned, tried, url }) {
   const role = roles(invite)
   const matches = matchTeams(data, a, b)
   const result = busanWeeks(data, matches)
@@ -353,23 +430,40 @@ function resultView({ data, a, b, invite, returned, url }) {
   const port = matches.find(({ camp }) => camp.key === '01')
   const waiting = matches.filter((match) => match.state === 'check' && !limited(match)).length
   const intro = headline(top, facility, waiting)
-  const place =
-    (top ? seats(top, role, [a, b]) : facility ? inquiry(facility, [a, b]) : '') +
-    (port && port.state !== 'pair' ? portIssue(port, a, b, role) : '')
-  const teams = `<div class="duo-teams">${teamCard(a, 'A', role.A)}${teamCard(b, 'B', role.B)}</div>`
-  const reply = `${share(
-    url,
-    invite ? '친구에게 답장할 링크 복사' : '두 팀 결과 링크 복사',
-    'primary',
-    '이름은 담지 않지만, 링크를 가진 사람은 위 조건을 볼 수 있어요.',
-    `<p class="duo-fine"><b>링크에 담기는 조건</b></p><ul class="duo-recap">${recap(a, 'A', role.A)}${recap(b, 'B', role.B)}</ul>`,
-  )}
-    ${url ? `<p class="duo-later">${ico('reset')} <span>다음 주에 같은 링크를 다시 열면 두 팀 조건으로 새로 비교해요. 조건을 고쳤다면 새 링크를 보내 주세요.</span></p>` : ''}`
+  const [place, booking] = top
+    ? seats(top, role, [a, b], returned)
+    : [facility ? inquiry(facility, [a, b]) : '', '']
+  const issue = port && port.state !== 'pair' ? portIssue(port, a, b, role) : ''
+  const teams = `<div class="duo-teams">${teamCard(a, 'A', role.A)}${teamCard(b, 'B', role.B, !tried)}</div>`
+  // 미리 보기로 넣은 8kg은 친구의 조건이 아니므로 링크, 답장 문구, 일정으로 만들지 않는다.
+  const reply = tried
+    ? `<div class="duo-share">${act('editB', `${invite ? '우리 팀' : '친구'} 실제 조건 넣기 ${ico('arrow')}`, 'primary')}
+    <p class="duo-fine duo-tried">8kg · 텐트로 미리 본 결과예요. 실제 조건을 넣으면 링크와 일정을 만들 수 있어요.</p></div>`
+    : share(
+        url,
+        invite ? '친구에게 답장할 링크 복사' : '두 팀 결과 링크 복사',
+        returned && top ? 'light' : 'primary',
+        {
+          after: `${shareNote('이름은 담지 않지만, 링크를 가진 사람은 아래 조건을 볼 수 있어요.')}
+    <p class="duo-fine"><b>링크에 담기는 조건</b></p><ul class="duo-recap">${recap(a, 'A', role.A)}${recap(b, 'B', role.B)}</ul>`,
+        },
+      )
+  const words = url
+    ? message(
+        '답장 문구',
+        replyText({ a, b, invite, top, facility, waiting, url }),
+        '링크와 같은 두 팀 조건이에요. 이름은 담지 않아요.',
+      )
+    : ''
+  const calendar = tried ? '' : remind(url)
+  const later = url
+    ? `<p class="duo-later">${ico('reset')} <span>다음 주에 같은 링크를 다시 열면 두 팀 조건으로 새로 비교해요. 조건을 고쳤다면 새 링크를 보내 주세요.</span></p>`
+    : ''
   const change = weekly(data, result)
   const again = invite || returned ? act('restart', '내 조건으로 새 초대장 만들기') : ''
   const body = returned
-    ? ticket(art('is-slim') + intro + teams + change, place + reply + again)
-    : ticket(art() + intro + place + reply, teams + change + again)
+    ? ticket(art('is-slim') + intro + place + issue + calendar, change + teams + reply + words + later + again)
+    : ticket(art() + intro + place + reply + booking + issue, words + calendar + later + teams + change + again)
   return body + rules(data, matches, role, result.weeks[1], [a, b])
 }
 

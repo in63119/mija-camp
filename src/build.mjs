@@ -1,3 +1,5 @@
+import { trail } from './trail-view.mjs'
+import { nightScene } from './trail-art.mjs'
 import { cpSync, readFileSync, mkdirSync, writeFileSync, existsSync, realpathSync } from 'node:fs'
 import { join } from 'node:path'
 import { publicReferences } from './references.mjs'
@@ -47,7 +49,7 @@ const js = buildSync({
   format: 'iife',
   platform: 'browser',
 }).outputFiles[0].text
-const css = ['screen', 'motion', 'postcard', 'welcome', 'notebook', 'personal', 'weekly', 'provenance', 'opening', 'decision', 'harbor', 'duo', ...(live ? ['live'] : [])]
+const css = ['screen', 'motion', 'postcard', 'welcome', 'notebook', 'personal', 'weekly', 'provenance', 'opening', 'decision', 'harbor', 'duo', 'trail', ...(live ? ['live'] : [])]
   .map((name) => text('src/' + name + '.css'))
   .join('\n')
 const catalogCss = headingCss(css) + '\n' + text('src/catalog.css')
@@ -85,8 +87,8 @@ function page(route, path, catalog) {
   const above = leads(pageData)
   const html = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#faf8ef"><title>${esc(title)} · 미자는 7번까지</title>
  <meta name="description" content="${esc(desc)}"><meta property="og:image" content="${esc(cover)}"><meta property="og:title" content="${esc(title)} · 미자는 7번까지"><meta property="og:description" content="${esc(desc)}">${canonical}<style>${catalog ? catalogCss : css}</style></head>
- <body id="top"><div id="mast">${nav(profile, camps.length)}</div>${notice}
- ${catalog ? catalogPath(pageData) : ''}${above ? guide : ''}<main>${frame(pageData, view, workspace(data, view, profile, pitch, false))}</main>${above ? '' : guide}
+ <body id="top">${catalog ? '' : '<div id="solo" aria-hidden="true"></div>'}<div id="mast">${nav(profile, camps.length)}</div>${notice}
+ ${catalog ? catalogPath(pageData) : trail(pageData, nightScene(text('src/duo-banner.svg')))}${above ? guide : ''}<main>${frame(pageData, view, workspace(data, view, profile, pitch, false))}</main>${above ? '' : guide}
  <footer>${status}미자는 7번까지　·　규정 확인 2026.12.28~29·　예약 가능 여부는 공식 예약처에서 확인하세요.
  <details class="supply"><summary>AI 답변은 어디서 왔나요?</summary><p>출처 GenRank.com · ${esc(weeks.at(-1))} ~ ${esc(weeks[0])} 시작 주 · 빌드에 포함한 ${answers.length}건</p>
  <p>수집기가 GenRank.com API에서 완료 주와 질문별 장소 순서를 읽어요. 운영사 수칙을 따로 대조해 자리 번호를 정합니다. 체중과 이름은 전송하지 않아요.</p>

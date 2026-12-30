@@ -1,3 +1,4 @@
+// 단독 자리 찾기 화면에 직접 진입해 기존 첫 화면의 터치·스크롤 기준을 그대로 검사한다.
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
@@ -52,6 +53,12 @@ try {
   const ctx = await browser.newContext({ hasTouch: true })
   const p = await ctx.newPage()
   p.setDefaultTimeout(3500)
+  // 같은 해시로 goto하면 브라우저가 문서를 재사용한다. 기기마다 새 문서에서 기록한다.
+  const openSolo = async () => {
+    // reload도 직전 기기의 스크롤 위치를 되살리므로 새 방문과 구분한다.
+    await p.goto('about:blank')
+    await p.goto(url + '#solo')
+  }
   const unexpected = []
   p.on('pageerror', (err) => unexpected.push(err.message))
   p.on('download', () => unexpected.push('download'))
@@ -97,7 +104,7 @@ try {
       .click()
   for (const [width, height] of profiles) {
     await p.setViewportSize({ width, height })
-    await p.goto(url)
+    await openSolo()
     await result(8)
     const pos = await p.evaluate(() => {
       const cta = document.querySelector('.to-seven')
@@ -169,7 +176,7 @@ try {
   )
   await p.setViewportSize({ width: 390, height: 844 })
   await p.emulateMedia({ reducedMotion: 'reduce' })
-  await p.goto(url)
+  await openSolo()
   await p.keyboard.press('Tab')
   await p.keyboard.down('Enter')
   await p.keyboard.down('Enter')
@@ -267,6 +274,11 @@ try {
     },
     html.slice(0, split),
   )
+  for (const id of ['#trail-step', '#trail-kg', '#trail-motion', '[data-do="trail-duo"]'])
+    assert.ok(await p.locator(id).isDisabled())
+  // 분할 수신된 홈에서 단독 자리 찾기로 이동한다. hash 링크는 스크립트 없이도 동작한다.
+  await p.locator('a[href="#solo"]').click()
+  await p.locator('#trail').waitFor({state:'hidden'})
   const waiting = p.locator('.to-seven')
   assert.ok(await waiting.isDisabled())
   assert.match(await waiting.evaluate((el) => getComputedStyle(el, '::after').content), /준비 중/)

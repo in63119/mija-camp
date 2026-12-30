@@ -234,4 +234,4 @@ function art(gear, number, state, key, prefix = 'stage') {
   <path fill="none" d="M321 320l-5-9m7 9 6-9M43 277l-4-8m6 9 6-11m486 49-4-9m6 9 7-12M695 286l7-8m-12 8-5-6" stroke="${p.leaf}" stroke-width="4" stroke-linecap="round"/>
   </g></svg>`
 }
-export { dog, art }
+export { dog, art, puppy }

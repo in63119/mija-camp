@@ -372,7 +372,18 @@ try {
 
   // C1, C9: 첫 화면의 바로가기. 8→7 연속 터치로는 열리지 않는다.
   const quick = await newContext()
+  // 홈에서 아래로 내려온 경우 바로가기가 문서 주소를 바꾸지 않는다.
+  const fromHome = await visit(quick)
+  await fromHome.locator('.to-seven').click()
+  await fromHome.locator('.near-jump').press('Enter')
+  assert.equal(await isOpen(fromHome), true)
+  assert.equal(new URL(fromHome.url()).hash, '')
+  await fromHome.close()
+  // 첫 화면의 고정 좌표는 단독 체험 진입 후에 잰다.
   const q = await visit(quick)
+  await q.locator('#trail a[href="#solo"]').click()
+  assert.equal(new URL(q.url()).hash, '#solo')
+  assert.equal(await q.evaluate(() => window.scrollY), 0)
   const spot = await q.locator('.to-seven').boundingBox()
   await tapAt(q, spot)
   await tapAt(q, spot)
@@ -394,7 +405,7 @@ try {
     assert.equal(await isOpen(q), true)
     assert.equal(await focused(q), 'near-title')
     assert.equal(await q.locator('#modal[open]').count(), 0)
-    assert.equal(new URL(q.url()).hash, '')
+    assert.equal(new URL(q.url()).hash, '#solo')
     const top = await q.locator('.near').evaluate((el) => el.getBoundingClientRect().top)
     assert.ok(top >= 0 && top < 422, '카드 상단 ' + top)
   }
