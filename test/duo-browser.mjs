@@ -1,7 +1,8 @@
 // 빌드한 dist/index.html의 친구 창을 검사한다. 모든 요청을 가로채므로 외부 네트워크를 쓰지 않는다.
-// 정적 빌드는 C1~C4·C7·C8, MIJA_LIVE=1 빌드는 C5·C6까지 본다. Chrome 경로는 CHROME_PATH에 넣는다.
+// 정적 빌드는 C1~C4·C7~C10, MIJA_LIVE=1 빌드는 C10 대신 C5·C6을 본다.
+// Chrome 경로는 CHROME_PATH나 CHROME에 넣는다. 없으면 Mac 기본 위치를 찾는다.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { busanWeeks, matchTeams, readDuo } from '../src/duo.mjs'
 import { FEED_URL, kstSunday } from '../src/live-feed.mjs'
 import { KEY } from '../src/remember.mjs'
@@ -12,6 +13,8 @@ const WEEK = 7 * 24 * HOUR
 const SITE = 'http://mija.test/'
 const INVITE = '#duo=1_c_11___u'
 const RESULT = INVITE + '_t_8___u'
+const LARGE = '#duo=1_c_15__5.5_l_c_15__5.5_l'
+const LOCAL = new URL('../dist/index.html', import.meta.url)
 const NAME = '비밀이름'
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
 const html = read('../dist/index.html')
@@ -62,7 +65,11 @@ const reply = (value) => (route) =>
     body: JSON.stringify(value),
   })
 
-const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined })
+const macChrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+const browser = await chromium.launch({
+  executablePath:
+    process.env.CHROME_PATH || process.env.CHROME || (existsSync(macChrome) ? macChrome : undefined),
+})
 
 async function visitor({ stored = false, feed = same, hold = false } = {}) {
   const context = await browser.newContext({
@@ -87,6 +94,8 @@ async function visitor({ stored = false, feed = same, hold = false } = {}) {
       count.loads++
       return route.fulfill({ contentType: 'text/html; charset=utf-8', body: html })
     }
+    // 파일로 열 때는 빌드한 문서 하나만 읽게 한다.
+    if (url.protocol === 'file:') return url.pathname === LOCAL.pathname ? route.continue() : route.abort()
     requests.push(route.request())
     if (url.href !== FEED_URL) return route.abort()
     if (respond) return answer(route)
@@ -210,6 +219,16 @@ try {
     await friend.submit('8')
     await friend.stage('result')
     assert.deepEqual(await friend.numbers(), ['7번', '6번'])
+    // 부산항의 첫 결과는 스크롤하지 않아도 답장 버튼까지 보이고, 자세한 주의는 아래 목록에 남는다.
+    const first = await friend.page.evaluate(() => ({
+      scroll: document.getElementById('modal').scrollTop,
+      bottom: document.querySelector('[data-duo="copy"]').getBoundingClientRect().bottom,
+      limit: Math.min(innerHeight, document.getElementById('modal').getBoundingClientRect().bottom),
+    }))
+    assert.equal(first.scroll, 0)
+    assert.ok(first.bottom <= first.limit, '첫 화면의 답장 버튼 ' + JSON.stringify(first))
+    assert.equal(await friend.page.locator('.duo-seats .duo-cautions').count(), 0)
+    assert.equal(await friend.page.locator('[data-camp="01"] .duo-cautions').count(), 1)
     const answer = await friend.copy()
     assert.equal(answer, invite + RESULT.slice(INVITE.length))
     assert.equal(await friend.page.evaluate(() => location.hash), '')
@@ -347,9 +366,117 @@ try {
           return outside
         })
         assert.deepEqual(wide, [], `${name} ${width}px`)
+        if (name === 'result') {
+          const sizes = await page
+            .locator('.duo-numbers strong')
+            .evaluateAll((all) => all.map((el) => parseFloat(getComputedStyle(el).fontSize)))
+          assert.ok(sizes.length === 2 && sizes.every((size) => size >= 52), `7·6번 글자 크기 ${sizes}`)
+        }
       }
     }
+
+    // 세 자리 번호도 자기 칸 안에 있고, 주의문과 누를 곳이 온전하다.
+    await user.follow(LARGE)
+    assert.deepEqual(await user.numbers(), ['111번', '104번'])
+    assert.match(await page.locator('.duo-seats .duo-cautions').innerText(), /104번은 공식 시설표와 배치도가 서로 달라요/)
+    // getByRole은 접근성 트리에서 빠진 요소를 찾지 않는다.
+    assert.equal(await page.locator('#duo-copy-status').textContent(), '')
+    assert.equal(await page.getByRole('status').and(page.locator('#duo-copy-status')).count(), 1)
+    await page.locator('.duo').evaluate((el) => el.querySelectorAll('details').forEach((item) => (item.open = true)))
+    for (const width of [320, 360, 760, 768, 820]) {
+      await page.setViewportSize({ width, height: 844 })
+      const bad = await page.evaluate(() => {
+        const found = []
+        for (const strong of document.querySelectorAll('.duo-numbers strong')) {
+          const range = document.createRange()
+          range.selectNodeContents(strong)
+          const text = range.getBoundingClientRect()
+          const cell = strong.closest('li').getBoundingClientRect()
+          if (!text.width || text.left < cell.left - 0.5 || text.right > cell.right + 0.5)
+            found.push(`${strong.textContent} ${text.left}~${text.right} / ${cell.left}~${cell.right}`)
+        }
+        for (const el of document.querySelectorAll('.duo button,.duo a,.duo summary')) {
+          if (!el.getClientRects().length) continue
+          const { width, height } = el.getBoundingClientRect()
+          if (width < 43.9 || height < 43.9) found.push(`${el.textContent.trim()} ${width}×${height}`)
+        }
+        return found
+      })
+      assert.deepEqual(bad, [], `황방산 ${width}px`)
+    }
   })
+
+  await scenario('C9 늦은 close가 새 링크를 지우지 않는다', async (join) => {
+    const other = '#duo=1_t_8___u_t_9___u'
+    for (const order of ['native', 'close', 'hashchange']) {
+      const user = await join()
+      const { page } = user
+      // hashchange는 window가 대상이라 앱보다 먼저 등록해야 붙잡을 수 있다.
+      await page.addInitScript((hold) => {
+        const held = (window.held = [])
+        for (const type of ['close', 'hashchange'])
+          window.addEventListener(
+            type,
+            (e) => {
+              if (!e.isTrusted) return
+              held.push(type)
+              if (hold) e.stopImmediatePropagation()
+            },
+            true,
+          )
+      }, order !== 'native')
+      await user.visit(SITE + RESULT)
+      await user.stage('result')
+      // 닫자마자 같은 task에서 주소를 바꾼다. 실제 이벤트를 붙잡았다가 정한 순서로 다시 보낸다.
+      await page.evaluate((hash) => {
+        document.getElementById('modal').close()
+        location.hash = hash
+      }, other)
+      await page.waitForFunction(() => window.held.includes('close') && window.held.includes('hashchange'))
+      if (order !== 'native') {
+        // 앱이 아직 두 이벤트를 받지 않아, 닫힌 창에 이전 결과가 그대로 있다.
+        const before = await page.evaluate(() => ({
+          open: document.getElementById('modal').open,
+          body: document.querySelectorAll('.duo').length,
+          url: document.getElementById('duo-url')?.value,
+        }))
+        assert.deepEqual(before, { open: false, body: 1, url: SITE + RESULT }, order + ' 이벤트 보류')
+      }
+      const send = (type) =>
+        page.evaluate((name) => {
+          const modal = document.getElementById('modal')
+          if (name === 'close') modal.dispatchEvent(new Event('close'))
+          else window.dispatchEvent(new HashChangeEvent('hashchange'))
+          return { open: modal.open, body: document.querySelectorAll('.duo').length, hash: location.hash }
+        }, type)
+      const opened = { open: true, body: 1, hash: other }
+      if (order === 'close') {
+        assert.deepEqual(await send('close'), { open: false, body: 0, hash: other })
+        assert.deepEqual(await send('hashchange'), opened)
+      } else if (order === 'hashchange') {
+        assert.deepEqual(await send('hashchange'), opened)
+        assert.deepEqual(await send('close'), opened)
+      }
+      await page.waitForFunction((hash) => document.getElementById('duo-url')?.value.endsWith(hash), other)
+      // 같은 주소의 이벤트가 겹쳐 와도 다시 그리지 않는다.
+      await page.evaluate(() => (window.kept = document.querySelector('.duo')))
+      assert.deepEqual(await send('hashchange'), opened)
+      assert.equal(await page.evaluate(() => window.kept.isConnected), true)
+    }
+  })
+
+  // 자료를 조회하지 않는 정적 빌드에서만 본다. 외부 요청이 하나라도 있으면 실패한다.
+  if (!isLive)
+    await scenario('C10 파일로 열면 복사할 링크를 만들지 않는다', async (join) => {
+      const user = await join()
+      const { page } = user
+      await page.goto(LOCAL.href + RESULT)
+      await user.stage('result')
+      assert.equal(await page.locator('.duo-local').count(), 1)
+      assert.equal(await page.locator('[data-duo="copy"], #duo-url').count(), 0)
+      assert.ok(!(await page.locator('.duo').innerHTML()).includes('file:'))
+      assert.deepEqual(await page.evaluate(() => window.testClip.texts), [])
+    })
 
   if (isLive) {
     await scenario('C6 지연·오류·새 주 적용에도 초안을 지킨다', async (join) => {
@@ -378,6 +505,15 @@ try {
       await draft()
       await user.press('[data-duo="apply"]')
       await page.locator('[data-duo="apply"]').waitFor({ state: 'detached' })
+      // 누른 버튼이 사라진 뒤에도 초점이 창 안에 온전히 보여야 한다.
+      const focus = await page.evaluate(() => {
+        const el = document.activeElement
+        const { top, bottom, height } = el.getBoundingClientRect()
+        const modal = document.getElementById('modal').getBoundingClientRect()
+        const visible = height > 0 && top >= Math.max(0, modal.top) && bottom <= Math.min(innerHeight, modal.bottom)
+        return { id: el.id, visible }
+      })
+      assert.deepEqual(focus, { id: 'pop-title', visible: true })
       await draft()
       await user.submit('8')
       await user.stage('result')
@@ -396,6 +532,12 @@ try {
       await user.page.locator('[data-duo="apply"]').waitFor({ state: 'detached' })
       await user.stage('result')
       assert.deepEqual(await user.score(), scoreOf(next))
+      const title = await user.page.evaluate(() => {
+        const { top, bottom } = document.getElementById('duo-weekly-title').getBoundingClientRect()
+        const head = document.querySelector('#modal .pophead').getBoundingClientRect().bottom
+        return { focus: document.activeElement.id, visible: top >= head - 1 && bottom <= innerHeight }
+      })
+      assert.deepEqual(title, { focus: 'duo-weekly-title', visible: true })
       if (data.weeks[0] === '2026-12-27') assert.deepEqual(await user.score(), ['6건', '6건'])
       assert.deepEqual(await user.numbers(), ['7번', '6번'])
       assert.equal(await user.page.evaluate(() => location.hash), RESULT)

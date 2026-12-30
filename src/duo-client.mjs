@@ -72,7 +72,6 @@ export function startDuo({ data, dialog, panel, show, own, live, copy, sync }) {
     const below = box.nextElementSibling
     const place = below.getBoundingClientRect().top
     if (!$('duo-live-title')) {
-      box.tabIndex = -1
       box.innerHTML =
         '<p role="status"><b id="duo-live-title"></b> <span id="duo-live-detail"></span></p><small id="duo-live-time"></small>'
     }
@@ -88,7 +87,8 @@ export function startDuo({ data, dialog, panel, show, own, live, copy, sync }) {
       if (wanted || !old) return
       const focused = old === document.activeElement
       old.remove()
-      if (focused) box.focus({ preventScroll: true })
+      // 상자는 화면 아래로 내려가므로 항상 보이는 제목에 둔다. 다른 칸의 초점은 빼앗지 않는다.
+      if (focused) $('pop-title').focus({ preventScroll: true })
     }
     toggle('apply', '새 자료 적용', !source.querySelector('[data-do="live-apply"]').disabled)
     // 누른 버튼은 확인하는 동안에도 남겨 초점을 지킨다.
