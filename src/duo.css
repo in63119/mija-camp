@@ -66,6 +66,12 @@
   }
 }
 
+/* 제목을 탭할 때 글자가 회색으로 선택되지 않게 한다. */
+#modal #pop-title {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 /* 초대장 창 */
 #modal:has(.duo) {
   --paper: #fffdf6;

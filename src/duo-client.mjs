@@ -107,10 +107,11 @@ export function startDuo({ data, dialog, panel, show, own, live, copy, sync }) {
       status.textContent = '링크를 복사했어요. 아직 보내지 않았으니 친구에게 직접 보내 주세요.'
   }
 
-  // 받은 조건을 현재 방문 기록에서 지운다. 다른 fragment는 건드리지 않는다.
+  // 받은 조건을 현재 방문 기록에서 지운다. 이 창이 읽은 주소가 아니면 건드리지 않는다.
+  // close 이벤트는 늦게 오므로 그사이 다른 링크가 열렸을 수 있다.
   function unlink() {
     state.linked = false
-    if (!linkedHash()) return
+    if (location.hash !== state.hash) return
     try {
       history.replaceState(history.state, '', location.href.split('#')[0])
     } catch {
@@ -136,9 +137,12 @@ export function startDuo({ data, dialog, panel, show, own, live, copy, sync }) {
       if (state?.linked) dialog.close()
       return
     }
-    const teams = readDuo(location.hash)
+    const { hash } = location
+    // 이미 연 링크의 이벤트가 겹쳐 와도 입력과 초점을 지킨다.
+    if (dialog.open && state?.linked && state.hash === hash && panel.querySelector('.duo')) return
+    const teams = readDuo(hash)
     const { a = null, b = null } = teams ?? {}
-    state = { a, b, stage: 'broken', invite: Boolean(a && !b), returned: Boolean(b), linked: true, own: false }
+    state = { a, b, stage: 'broken', invite: Boolean(a && !b), returned: Boolean(b), linked: true, hash, own: false }
     if (b) state.stage = 'result'
     else if (a) Object.assign(state, { stage: 'editB', draft: blank() })
     draw()
@@ -240,7 +244,15 @@ export function startDuo({ data, dialog, panel, show, own, live, copy, sync }) {
       if (!dialog.open || state?.stage !== 'result') return
       const active = document.activeElement
       const action = active?.dataset.duo
+      const tally = () =>
+        Array.from(panel.querySelectorAll('.duo-score, .duo-camps'), (el) => el.textContent).join('\n')
+      const before = tally()
       draw(action ? `[data-duo="${action}"]` : active?.id ? '#' + CSS.escape(active.id) : '')
+      if (tally() === before) return
+      // 주간 집계가 달라졌으면 바뀐 곳을 바로 보여 준다.
+      const title = $('duo-weekly-title')
+      title.focus({ preventScroll: true })
+      title.scrollIntoView({ block: 'start' })
     },
     closed() {
       // 닫은 창에 두 팀 조건을 남기지 않는다. 다른 창의 내용이면 건드리지 않는다.

@@ -54,11 +54,10 @@ const recap = (team, letter, role) =>
 const share = (url, label, cls, note, before = '') =>
   url
     ? `<div class="duo-share">${before}
-    <p class="duo-fine">복사만으로는 전송되지 않아요. 복사한 링크를 친구에게 직접 보내 주세요.</p>
+    <p class="duo-fine">복사한 링크를 친구에게 보내 주세요. ${note}</p>
     ${act('copy', ico('copy') + ' ' + label, cls)}
     <p id="duo-copy-status" class="duo-status" role="status"></p>
     <textarea id="duo-url" rows="3" readonly hidden aria-label="공유 링크" aria-describedby="duo-copy-status">${esc(url)}</textarea>
-    <p class="duo-fine">${note}</p>
   </div>`
     : '<p class="duo-local">이 기기에 저장된 파일로 열어서 친구에게 보낼 링크를 만들 수 없어요. 웹사이트에서 열면 링크를 복사할 수 있고, 두 팀 결과는 여기서도 볼 수 있어요.</p>'
 
@@ -198,11 +197,16 @@ function seats(match, role, teams) {
   const number = (letter, n) =>
     `<li class="is-${letter.toLowerCase()}"><span>${badge(letter)} ${role[letter]}</span><strong>${n}<small>번</small></strong></li>`
   const [label, url] = camp.links[2] ?? camp.links[0]
+  // 부산항의 자세한 주의는 아래 캠핑장 목록에 있다. 첫 화면에 답장 버튼이 보이도록 줄인다.
+  const notice =
+    camp.key === '01'
+      ? '<p class="duo-fine">한 자리씩 따로 예약하세요. 두 번호가 붙어 있는지와 빈자리는 예약처에서 확인하세요.</p>'
+      : `${cautions(match, teams)}
+    <p class="duo-fine">팀마다 한 자리씩 따로 예약하세요. 번호가 이어져도 옆자리가 아닐 수 있고, 빈자리는 예약처에서 확인해야 해요.</p>`
   return `<section class="duo-seats" aria-label="추천하는 두 자리">
     <p class="duo-place"><b>${esc(camp.name)}</b> <span>${esc(camp.label)}</span></p>
     <ol class="duo-numbers${Math.max(...pair) > 99 ? ' is-long' : ''}">${number('A', pair[0])}${number('B', pair[1])}</ol>
-    ${cautions(match, teams)}
-    <p class="duo-fine">팀마다 한 자리씩 따로 예약하세요. 번호가 이어져도 옆자리가 아닐 수 있고, 빈자리는 예약처에서 확인해야 해요.</p>
+    ${notice}
     ${link(camp.key === '01' ? 'NOL에서 날짜 확인' : label, url, 'light duo-book')}
   </section>`
 }
@@ -233,7 +237,7 @@ function campChange(result, [last, now]) {
     return after.camps.size
       ? `두 자리 후보 시설은 ${namesOf(after)} ${places(after.camps.size)} 그대로예요.`
       : '두 주 모두 두 자리 후보 시설이 답변에 없었어요.'
-  return `두 자리 후보 시설은${before.camps.size}곳 → ${after.camps.size}곳이에요. ${last} ${namesOf(before) || '없음'}, ${now} ${namesOf(after) || '없음'}.`
+  return `두 자리 후보 시설은 ${before.camps.size}곳 → ${after.camps.size}곳이에요. ${last} ${namesOf(before) || '없음'}, ${now} ${namesOf(after) || '없음'}.`
 }
 
 // 측정하지 않은 주와 후보가 0곳인 주를 구별한다.
@@ -266,18 +270,21 @@ function modelRow(pair, labels) {
 function weekly(data, result) {
   const { weeks, pairs, compared, excluded, before, after } = result
   const labels = weeks.map((week) => shortWeek(week) + ' 주')
-  const shifted = Object.entries(shifts).flatMap(([kind, text]) => {
+  const shifted = [
+    ['changed', '후보가 바뀐 AI'],
+    ['moved', '순서만 바뀐 AI'],
+  ].flatMap(([kind, text]) => {
     const models = pairs.filter((pair) => shiftOf(pair) === kind).map(({ model }) => esc(modelName(model)))
-    return models.length ? `<p>부산 질문에서 후보 ${text}: ${models.join(', ')}</p>` : []
+    return models.length ? `<p>${text} <b>${models.join(', ')}</b></p>` : []
   })
   const score = compared
     ? `<p class="duo-score"><span><small>${labels[0]}</small><b>${before.count}건</b></span><i aria-hidden="true">→</i><span><small>${labels[1]}</small><b>${after.count}건</b></span></p>
-      <p class="duo-fine">부산 질문에서 두 자리 후보가 나온 AI 답변 수예요. 빈자리 수가 아니에요.</p>
+      <p class="duo-fine">부산 질문에서 두 자리 후보 캠핑장의 이름이 나온 AI 답변 수예요. 자리 번호는 앱이 규정으로 계산했고, 빈자리 수가 아니에요.</p>
       <p class="duo-camps">${campChange(result, labels)}</p>
       ${shifted.join('') || '<p>부산 질문에서 후보 시설이나 순번이 달라진 AI는 없어요.</p>'}`
     : '<p class="duo-camps">두 주를 비교할 수 있는 답변이 없어요.</p>'
   return `<section class="duo-weekly" aria-labelledby="duo-weekly-title">
-    <h4 class="duo-role" id="duo-weekly-title">두 팀 조건으로 본 주간 변화</h4>
+    <h4 class="duo-role" id="duo-weekly-title" tabindex="-1">두 팀 조건으로 본 주간 변화</h4>
     ${score}
     <details class="duo-more"><summary id="duo-weekly-more"><span>AI별 근거${excluded ? ` · 비교 제외 ${excluded}개` : ''}</span>${ico('down')}</summary>
       <p class="duo-fine">측정 시작일 ${esc(weeks[0])}, ${esc(weeks[1])}. 같은 AI끼리 ${compared}쌍을 비교했어요. 두 주 모두 현재 확인한 수칙을 적용했고, 순번은 답변에서 추출한 순서예요.</p>
